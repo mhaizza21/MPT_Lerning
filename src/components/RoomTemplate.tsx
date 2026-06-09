@@ -31,8 +31,9 @@ export default function RoomTemplate({
       minute: "2-digit",
       second: "2-digit",
     });
+    const logId = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     setLogs((prev) => [
-      { id: String(prev.length + 1), timestamp, text, type },
+      { id: logId, timestamp, text, type },
       ...prev.slice(0, 15),
     ]);
   };

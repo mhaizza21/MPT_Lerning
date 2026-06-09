@@ -36,16 +36,20 @@ export default function OfficeSimulator({
 
   const moveAgentTo = (agentId: number, landmarkKey: keyof typeof LANDMARKS, customTask?: string) => {
     const landmark = LANDMARKS[landmarkKey];
+    const agent = agents.find((a) => a.id === agentId);
+    if (!agent) return;
+
+    const updatedStatus = landmarkKey === "desk" ? "working" : landmarkKey === "coffee" ? "idle" : "online";
+    const updatedTask = customTask || (landmarkKey === "coffee" ? "Taking coffee break" : landmarkKey === "server" ? "Analyzing console logs" : landmarkKey === "core" ? "Synchronizing system core" : landmarkKey === "meeting" ? "Attending swarm sync" : "Wandering in command room");
+    
+    // Call onAddLog outside the state updater to avoid rendering side-effects warning
+    onAddLog(`${agent.name} walking to ${landmark.name} for: "${updatedTask}"`, "info");
+
     setAgents((prev) =>
-      prev.map((agent) => {
-        if (agent.id === agentId) {
-          const updatedStatus = landmarkKey === "desk" ? "working" : landmarkKey === "coffee" ? "idle" : "online";
-          const updatedTask = customTask || (landmarkKey === "coffee" ? "Taking coffee break" : landmarkKey === "server" ? "Analyzing console logs" : landmarkKey === "core" ? "Synchronizing system core" : landmarkKey === "meeting" ? "Attending swarm sync" : "Wandering in command room");
-          
-          onAddLog(`${agent.name} walking to ${landmark.name} for: "${updatedTask}"`, "info");
-          
+      prev.map((a) => {
+        if (a.id === agentId) {
           return {
-            ...agent,
+            ...a,
             status: updatedStatus,
             currentTask: updatedTask,
             targetLocation: landmarkKey,
@@ -53,7 +57,7 @@ export default function OfficeSimulator({
             bubbleText: updatedTask,
           };
         }
-        return agent;
+        return a;
       })
     );
   };
@@ -134,7 +138,7 @@ export default function OfficeSimulator({
     }, 7000);
 
     return () => clearInterval(interval);
-  }, [selectedAgentId, agents]);
+  }, [selectedAgentId]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
