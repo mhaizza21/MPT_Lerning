@@ -146,11 +146,12 @@ def init_scene():
 def add_scene_lights():
     """Add key/fill/rim lights with neon tones for the lineup scene."""
     light_data = [
-        # (name,  type,       location,         color_hex, energy)
-        ("Key",   "SUN",     (5, -5, 10),      "#e2f0fd",  3.0),
-        ("CyanFill", "POINT", (-8, 2, 6),       "#00f0ff",  80.0),
-        ("PinkRim",  "POINT", (8, -2, 4),       "#ff00a0",  50.0),
-        ("AmberBack", "POINT", (0, 6, 3),       "#f59e0b",  40.0),
+        # (name,        type,    location,          color_hex,  energy)
+        ("Key",         "SUN",  (3.6, -6, 8),      "#e2f0fd",  8.0),
+        ("FrontFill",   "SUN",  (3.6, -10, 2),     "#c8dff5",  4.0),
+        ("CyanFill",    "AREA", (3.6, -5, 4),      "#00f0ff",  400.0),
+        ("PinkRim",     "AREA", (3.6,  4, 3),      "#ff00a0",  200.0),
+        ("AmberBack",   "AREA", (-2,   3, 5),      "#f59e0b",  150.0),
     ]
 
     for name, ltype, loc, color_hex, energy in light_data:
@@ -160,6 +161,8 @@ def add_scene_lights():
         light = light_obj.data
         light.color = hex_to_linear(color_hex)[:3]
         light.energy = energy
+        if ltype == "AREA":
+            light.size = 8.0   # wide area light to cover the full lineup
 
 
 # ---------------------------------------------------------------------------
