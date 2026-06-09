@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Business Playground | AI Agents Command Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Thai:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="topbar" aria-label="Business Playground Command Header">
+        <div>
+          <p class="eyebrow">Business Playground</p>
+          <h1>AI Agents Command Center</h1>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="syncBtn" aria-label="Sync command center">
+            <span>↻</span>
+          </button>
+          <button class="primary-action" id="simulateBtn">
+            <span class="action-dot"></span>
+            Simulate Update
+          </button>
+        </div>
+      </section>
+
+      <section class="hero-grid">
+        <article class="mission-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Active Mission</p>
+              <h2 id="missionTitle">Growth Orbit</h2>
+            </div>
+            <span class="signal-chip">LIVE</span>
+          </div>
+
+          <div class="orbit-stage" id="orbitStage" aria-hidden="true">
+            <div class="orbit-ring ring-one"></div>
+            <div class="orbit-ring ring-two"></div>
+            <div class="orbit-ring ring-three"></div>
+            <div class="core-node">
+              <span>BP</span>
+            </div>
+            <div class="agent-node node-strategy active" data-agent-id="1" title="Nova Strategy">
+              <img src="assets/agents/agent-1-strategy.png" alt="Strategy">
+            </div>
+            <div class="agent-node node-marketing scanning" data-agent-id="2" title="Pixel Marketing">
+              <img src="assets/agents/agent-2-marketing.png" alt="Marketing">
+            </div>
+            <div class="agent-node node-sales active" data-agent-id="3" title="Rocket Sales">
+              <img src="assets/agents/agent-3-sales.png" alt="Sales">
+            </div>
+            <div class="agent-node node-finance standby" data-agent-id="4" title="Ledger Finance">
+              <img src="assets/agents/agent-4-finance.png" alt="Finance">
+            </div>
+            <div class="agent-node node-ops active" data-agent-id="5" title="Ops Pilot">
+              <img src="assets/agents/agent-5-ops.png" alt="Ops">
+            </div>
+          </div>
+
+          <p class="mission-copy" id="missionCopy">
+            ปล่อยทีม Strategy, Marketing, Sales และ Ops เพื่อเร่ง lead velocity
+            พร้อมจับสัญญาณตลาดแบบ real-time
+          </p>
+
+          <div class="mission-tabs" id="missionTabs">
+            <button class="mission-tab active" data-mission="growth">Growth</button>
+            <button class="mission-tab" data-mission="launch">Launch</button>
+            <button class="mission-tab" data-mission="finance">Finance</button>
+            <button class="mission-tab" data-mission="ops">Ops</button>
+          </div>
+        </article>
+
+        <article class="captain-card">
+          <div class="character-badge">
+            <img
+              class="agent-lineup-image"
+              src="assets/agents/agent-lineup.png"
+              alt="ทีม AI Agents แนว sci-fi สำหรับ Business Playground"
+            />
+          </div>
+          <div>
+            <p class="eyebrow">Agent Squad</p>
+            <h2>Nova Command Unit</h2>
+            <p>
+              ทีม AI Agents สำหรับจัดลำดับภารกิจ วิเคราะห์โอกาส และสั่ง deploy
+              งานธุรกิจหลายสายจากศูนย์บัญชาการเดียว
+            </p>
+          </div>
+          <div class="commander-stats">
+            <span><strong>98%</strong> Signal</span>
+            <span><strong>12</strong> Tasks</span>
+            <span><strong>5</strong> Agents</span>
+          </div>
+        </article>
+      </section>
+
+      <section class="dashboard-grid">
+        <article class="panel roster-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Agent Roster</p>
+              <h2>ทีมปฏิบัติการ</h2>
+            </div>
+            <select id="agentFilter" aria-label="Filter agents">
+              <option value="all">All agents</option>
+              <option value="active">Active</option>
+              <option value="scanning">Scanning</option>
+              <option value="standby">Standby</option>
+            </select>
+          </div>
+          <div class="agent-list" id="agentList"></div>
+        </article>
+
+        <article class="panel metrics-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Business Pulse</p>
+              <h2>KPI Signals</h2>
+            </div>
+            <span class="scan-label">AUTO-SCAN</span>
+          </div>
+          <div class="metric-list" id="metricList"></div>
+        </article>
+
+        <article class="panel tasks-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Task Pipeline</p>
+              <h2>ภารกิจที่กำลังรัน</h2>
+            </div>
+            <span class="signal-chip amber">QUEUE</span>
+          </div>
+          <div class="task-list" id="taskList"></div>
+        </article>
+
+        <article class="panel feed-panel">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Live Event Feed</p>
+              <h2>Command Log</h2>
+            </div>
+            <span class="pulse-dot"></span>
+          </div>
+          <div class="feed-list" id="feedList"></div>
+        </article>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

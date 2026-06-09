@@ -1,0 +1,969 @@
+:root {
+  --bg: #03050d;
+  --panel: rgba(10, 16, 33, 0.75);
+  --panel-strong: rgba(14, 23, 47, 0.92);
+  --text: #e2f0fd;
+  --muted: #849ebd;
+  --line: rgba(53, 214, 255, 0.15);
+  --line-active: rgba(53, 214, 255, 0.4);
+  --cyan: #00f0ff;
+  --blue: #3882ff;
+  --lime: #39ff14;
+  --amber: #ffbd2e;
+  --pink: #ff00a0;
+  --orange: #ff6a00;
+  --shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+  
+  --cyan-glow: 0 0 15px rgba(0, 240, 255, 0.35);
+  --lime-glow: 0 0 15px rgba(57, 255, 20, 0.35);
+  --pink-glow: 0 0 15px rgba(255, 0, 160, 0.35);
+  --amber-glow: 0 0 15px rgba(255, 189, 46, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--text);
+  font-family: "Inter", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background:
+    radial-gradient(circle at 18% 14%, rgba(0, 240, 255, 0.15), transparent 32rem),
+    radial-gradient(circle at 86% 12%, rgba(255, 0, 160, 0.12), transparent 28rem),
+    radial-gradient(circle at 50% 80%, rgba(57, 255, 20, 0.06), transparent 30rem),
+    linear-gradient(135deg, #020308 0%, #060a16 46%, #0b0e20 100%);
+  overflow-x: hidden;
+}
+
+/* Futuristic grid overlay */
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  content: "";
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(circle at 50% 50%, black 30%, transparent 95%);
+}
+
+/* Subtle CRT scanline overlay */
+body::after {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: "";
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 6px);
+  opacity: 0.75;
+}
+
+button,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.app-shell {
+  width: min(1440px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 26px 0 36px;
+}
+
+h1, h2, h3, .eyebrow, .metric-value, .task-progress, .commander-stats strong {
+  font-family: "Outfit", "Inter", "Noto Sans Thai", sans-serif;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  background: linear-gradient(135deg, #ffffff 30%, #a5d3ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+h2 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: #ffffff;
+}
+
+h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* Futuristic Command Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 84px;
+  padding: 16px 24px;
+  border-radius: 8px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eyebrow {
+  margin: 0 0 2px;
+  color: var(--cyan);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px rgba(0, 240, 255, 0.4);
+}
+
+/* Glass panel styled layout */
+.topbar,
+.panel,
+.mission-panel,
+.captain-card {
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgba(10, 16, 32, 0.82), rgba(5, 8, 20, 0.9));
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px);
+  position: relative;
+  border-radius: 8px;
+}
+
+/* Cyber Corner Decorations (L-Cuts) */
+.topbar::before, .panel::before, .mission-panel::before, .captain-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid var(--cyan);
+  border-left: 2px solid var(--cyan);
+  border-top-left-radius: 4px;
+  pointer-events: none;
+}
+
+.topbar::after, .panel::after, .mission-panel::after, .captain-card::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  border-bottom: 2px solid var(--cyan);
+  border-right: 2px solid var(--cyan);
+  border-bottom-right-radius: 4px;
+  pointer-events: none;
+}
+
+.icon-button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 1.25rem;
+  color: var(--cyan);
+  border: 1px solid rgba(0, 240, 255, 0.2);
+  background: rgba(0, 240, 255, 0.05);
+}
+
+.icon-button:hover {
+  background: rgba(0, 240, 255, 0.15);
+  border-color: var(--cyan);
+  box-shadow: var(--cyan-glow);
+}
+
+.icon-button.spinning span {
+  display: inline-block;
+  animation: spin-sync 1s linear infinite;
+}
+
+@keyframes spin-sync {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.primary-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #ffffff;
+  border: 1px solid rgba(255, 0, 160, 0.35);
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.15), rgba(255, 0, 160, 0.15));
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+}
+
+.primary-action:hover {
+  background: linear-gradient(135deg, rgba(0, 240, 255, 0.25), rgba(255, 0, 160, 0.25));
+  border-color: var(--pink);
+  box-shadow: 0 0 15px rgba(255, 0, 160, 0.35);
+}
+
+.action-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px var(--lime);
+  animation: beacon 1.5s infinite alternate;
+}
+
+@keyframes beacon {
+  0% { opacity: 0.4; }
+  100% { opacity: 1; box-shadow: 0 0 12px var(--lime); }
+}
+
+/* Hero Grid Layout */
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(330px, 0.6fr);
+  gap: 18px;
+  margin-top: 18px;
+}
+
+/* Mission Control Panel */
+.mission-panel {
+  min-height: 460px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+  z-index: 2;
+}
+
+.signal-chip,
+.scan-label {
+  border: 1px solid rgba(57, 255, 20, 0.3);
+  border-radius: 4px;
+  padding: 4px 8px;
+  color: var(--lime);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  background: rgba(57, 255, 20, 0.08);
+}
+
+.signal-chip.amber {
+  border-color: rgba(255, 189, 46, 0.3);
+  color: var(--amber);
+  background: rgba(255, 189, 46, 0.08);
+}
+
+.scan-label {
+  border-color: rgba(0, 240, 255, 0.3);
+  color: var(--cyan);
+  background: rgba(0, 240, 255, 0.08);
+}
+
+/* Orbital Map Canvas */
+.orbit-stage {
+  position: absolute;
+  inset: 60px 16px 85px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.orbit-stage::before {
+  position: absolute;
+  width: min(80%, 580px);
+  aspect-ratio: 1.8;
+  content: "";
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(0, 240, 255, 0.08), transparent 60%);
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+.orbit-ring {
+  position: absolute;
+  border: 1px dashed rgba(0, 240, 255, 0.15);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.ring-one {
+  width: min(82%, 620px);
+  aspect-ratio: 2.1;
+  animation: rotate-dashed 60s linear infinite;
+}
+
+.ring-two {
+  width: min(60%, 460px);
+  aspect-ratio: 2.1;
+  border-color: rgba(255, 0, 160, 0.12);
+  animation: rotate-dashed-reverse 45s linear infinite;
+}
+
+.ring-three {
+  width: min(38%, 290px);
+  aspect-ratio: 2;
+  border-color: rgba(57, 255, 20, 0.12);
+}
+
+@keyframes rotate-dashed {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes rotate-dashed-reverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Holographic Orbit Nodes */
+.core-node {
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  border: 2px solid rgba(0, 240, 255, 0.35);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #09132e, #030612);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 25px rgba(0, 240, 255, 0.25);
+  z-index: 4;
+}
+
+.core-node span {
+  font-size: 2rem;
+  font-weight: 900;
+  background: linear-gradient(135deg, #ffffff, var(--cyan), var(--pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+}
+
+.agent-node {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(10, 16, 33, 0.95);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 5;
+  cursor: pointer;
+}
+
+.agent-node img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  transition: transform 0.3s ease;
+}
+
+.agent-node:hover {
+  transform: scale(1.2) !important;
+  z-index: 10;
+}
+
+.agent-node:hover img {
+  transform: scale(1.1);
+}
+
+/* Active Status Glow on Nodes */
+.agent-node.active {
+  border-color: var(--lime);
+  box-shadow: 0 0 15px rgba(57, 255, 20, 0.6), inset 0 0 8px rgba(57, 255, 20, 0.3);
+  animation: pulse-node-lime 2s infinite alternate;
+}
+
+.agent-node.scanning {
+  border-color: var(--cyan);
+  box-shadow: 0 0 15px rgba(0, 240, 255, 0.6), inset 0 0 8px rgba(0, 240, 255, 0.3);
+  animation: pulse-node-cyan 2s infinite alternate;
+}
+
+.agent-node.standby {
+  border-color: var(--amber);
+  box-shadow: 0 0 15px rgba(255, 189, 46, 0.35), inset 0 0 8px rgba(255, 189, 46, 0.15);
+  animation: pulse-node-amber 3s infinite alternate;
+}
+
+@keyframes pulse-node-lime {
+  0% { box-shadow: 0 0 5px rgba(57, 255, 20, 0.3); }
+  100% { box-shadow: 0 0 20px rgba(57, 255, 20, 0.75); }
+}
+
+@keyframes pulse-node-cyan {
+  0% { box-shadow: 0 0 5px rgba(0, 240, 255, 0.3); }
+  100% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.75); }
+}
+
+@keyframes pulse-node-amber {
+  0% { box-shadow: 0 0 3px rgba(255, 189, 46, 0.2); }
+  100% { box-shadow: 0 0 15px rgba(255, 189, 46, 0.55); }
+}
+
+/* Agent Node Positions in Desktop */
+.node-strategy { translate: -200px -60px; }
+.node-marketing { translate: -110px 110px; }
+.node-sales { translate: 110px 110px; }
+.node-finance { translate: 200px -60px; }
+.node-ops { translate: 0px -120px; }
+
+.mission-copy {
+  margin: 0;
+  color: #c0d1e5;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  max-width: 680px;
+  z-index: 2;
+  position: relative;
+  margin-top: auto;
+  margin-bottom: 24px;
+}
+
+/* Mission Selection Tabs */
+.mission-tabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  z-index: 2;
+}
+
+.mission-tab {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+  letter-spacing: 0.5px;
+}
+
+.mission-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.mission-tab.active {
+  color: #020308;
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--cyan), var(--lime));
+  box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+}
+
+/* Captain Card / Agent Lineup Squad */
+.captain-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px;
+  gap: 18px;
+}
+
+.character-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 228px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(0, 240, 255, 0.18), transparent 70%),
+    linear-gradient(135deg, rgba(255, 0, 160, 0.1), rgba(0, 240, 255, 0.05));
+  overflow: hidden;
+  box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.1);
+}
+
+.agent-lineup-image {
+  display: block;
+  width: 100%;
+  height: 226px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 6px;
+  filter: saturate(1.1) contrast(1.05);
+  transition: transform 0.5s ease;
+}
+
+.character-badge:hover .agent-lineup-image {
+  transform: scale(1.03);
+}
+
+.captain-card p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+.commander-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.commander-stats span {
+  flex: 1;
+  text-align: center;
+  padding: 8px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.02);
+  letter-spacing: 0.3px;
+}
+
+.commander-stats strong {
+  display: block;
+  color: #ffffff;
+  font-size: 1.1rem;
+  margin-bottom: 2px;
+}
+
+/* Dashboard Grid Layout (Roster, Metrics, Tasks, Feed) */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 0.75fr) minmax(310px, 0.9fr);
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.panel {
+  padding: 20px;
+}
+
+.tasks-panel {
+  grid-column: span 2;
+}
+
+.feed-panel {
+  grid-row: span 2;
+}
+
+/* Roster Filter Dropdown */
+select {
+  min-height: 36px;
+  padding: 0 28px 0 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(4, 7, 18, 0.95);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300f0ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 14px;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
+
+select:focus {
+  border-color: var(--cyan);
+  box-shadow: var(--cyan-glow);
+}
+
+/* List Lists Styling */
+.agent-list,
+.metric-list,
+.task-list,
+.feed-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+/* Cards (Agent, KPI, Task, Log) */
+.agent-card,
+.metric-card,
+.task-card,
+.feed-item {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.agent-card:hover,
+.metric-card:hover,
+.task-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  transform: translateY(-2px);
+}
+
+/* Roster Agent Cards */
+.agent-card {
+  display: grid;
+  grid-template-columns: 58px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+}
+
+.roster-avatar-container {
+  width: 58px;
+  height: 58px;
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.roster-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  transition: all 0.3s ease;
+}
+
+.roster-avatar.active {
+  border-color: var(--lime);
+  box-shadow: 0 0 10px rgba(57, 255, 20, 0.4);
+}
+
+.roster-avatar.scanning {
+  border-color: var(--cyan);
+  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+}
+
+.roster-avatar.standby {
+  border-color: var(--amber);
+  box-shadow: 0 0 10px rgba(255, 189, 46, 0.3);
+}
+
+.agent-info h3 {
+  margin: 0 0 2px;
+  font-size: 0.95rem;
+  color: #ffffff;
+}
+
+.agent-info p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.status::before {
+  width: 6px;
+  height: 6px;
+  content: "";
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.status.active { color: var(--lime); }
+.status.scanning { color: var(--cyan); }
+.status.standby { color: var(--amber); }
+
+/* Deploy / Pause action button */
+.agent-control {
+  min-width: 80px;
+  min-height: 32px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.agent-control:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+.agent-control.active-btn {
+  background: rgba(57, 255, 20, 0.08);
+  border-color: rgba(57, 255, 20, 0.35);
+  color: var(--lime);
+}
+
+.agent-control.active-btn:hover {
+  background: rgba(57, 255, 20, 0.15);
+  border-color: var(--lime);
+  box-shadow: var(--lime-glow);
+}
+
+/* KPI pulse metrics cards */
+.metric-card {
+  padding: 14px;
+}
+
+.metric-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.metric-top h3 {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.metric-value {
+  color: var(--cyan);
+  font-size: 1.4rem;
+  font-weight: 900;
+  text-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
+}
+
+/* Futuristic glowing Progress Bar */
+.bar {
+  height: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  position: relative;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan), var(--lime));
+  box-shadow: 0 0 8px rgba(0, 240, 255, 0.5);
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tasks-panel .bar span {
+  background: linear-gradient(90deg, var(--amber), var(--orange));
+  box-shadow: 0 0 8px rgba(255, 189, 46, 0.5);
+}
+
+/* Task Cards inside Pipeline */
+.task-card {
+  padding: 14px;
+}
+
+.task-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.task-card h3 {
+  color: #ffffff;
+  font-size: 0.9rem;
+}
+
+.task-progress {
+  color: var(--amber);
+  font-size: 0.88rem;
+  font-weight: 900;
+}
+
+.task-card p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Command Logs feed panel */
+.feed-list {
+  max-height: 520px;
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+/* Custom scrollbars for logs */
+.feed-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.feed-list::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 2px;
+}
+
+.feed-list::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 2px;
+}
+
+.feed-list::-webkit-scrollbar-thumb:hover {
+  background: var(--cyan);
+}
+
+.feed-item {
+  padding: 10px 12px;
+  border-color: rgba(255, 255, 255, 0.04);
+}
+
+.feed-item time {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--cyan);
+  font-family: "Outfit", sans-serif;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.feed-item p {
+  margin: 0;
+  color: #bfd0e6;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* Responsive Styles */
+@media (max-width: 1120px) {
+  .hero-grid,
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tasks-panel,
+  .feed-panel {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-shell {
+    width: min(100% - 16px, 1440px);
+    padding-top: 10px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 16px;
+  }
+
+  .topbar-actions {
+    width: 100%;
+  }
+
+  .topbar-actions .primary-action {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .mission-panel,
+  .captain-card {
+    min-height: auto;
+  }
+
+  .character-badge {
+    min-height: 200px;
+  }
+
+  .agent-lineup-image {
+    height: 198px;
+  }
+
+  /* Orbit map scaled down for small screens */
+  .orbit-stage {
+    position: relative;
+    inset: auto;
+    height: 240px;
+    margin: 12px 0 20px;
+  }
+
+  .orbit-stage::before {
+    width: 90%;
+  }
+
+  .core-node {
+    width: 78px;
+    height: 78px;
+  }
+
+  .core-node span {
+    font-size: 1.5rem;
+  }
+
+  .agent-node {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* Node Coordinates for Mobile scale down */
+  .node-strategy { translate: -95px -25px; }
+  .node-marketing { translate: -55px 55px; }
+  .node-sales { translate: 55px 55px; }
+  .node-finance { translate: 95px -25px; }
+  .node-ops { translate: 0px -65px; }
+
+  .mission-copy {
+    margin-bottom: 16px;
+  }
+
+  .agent-card {
+    grid-template-columns: 52px 1fr;
+  }
+
+  .agent-control {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+}
