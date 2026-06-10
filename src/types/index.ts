@@ -11,8 +11,12 @@ export interface Agent {
     x: number;
     y: number;
   };
-  targetLocation: 'desk' | 'coffee' | 'server' | 'core' | 'meeting' | 'idle';
+  targetLocation: 'desk' | 'coffee' | 'server' | 'core' | 'meeting' | 'rest' | 'idle';
   bubbleText: string;
+  lifeState?: 'working' | 'walking' | 'coffee' | 'chatting' | 'meeting' | 'analyzing' | 'resting' | 'sleeping' | 'idle';
+  energy?: number;
+  focus?: number;
+  progress?: number;
 }
 
 export interface Room {

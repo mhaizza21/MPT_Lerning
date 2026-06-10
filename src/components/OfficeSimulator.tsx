@@ -1,23 +1,291 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Agent } from "../types";
-import { Coffee, Database, Terminal, Users, Cpu } from "lucide-react";
+import {
+  Coffee,
+  Cpu,
+  Database,
+  Heart,
+  MessageSquare,
+  Moon,
+  Play,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  User,
+  Users,
+} from "lucide-react";
 
 interface OfficeSimulatorProps {
   roomName: string;
   roomDescription: string;
   initialAgents: Agent[];
-  onAddLog: (text: string, type: 'info' | 'success' | 'warning' | 'error') => void;
+  onAddLog: (text: string, type: "info" | "success" | "warning" | "error") => void;
 }
 
 const LANDMARKS = {
-  desk: { name: "Agent Desk Workspace", x: 20, y: 35, icon: Cpu, color: "text-blue-400 bg-blue-950/40 border-blue-500/30 shadow-[0_0_12px_rgba(56,130,246,0.25)]" },
-  coffee: { name: "Coffee Lounge", x: 80, y: 72, icon: Coffee, color: "text-amber-400 bg-amber-950/40 border-amber-500/30 shadow-[0_0_12px_rgba(245,158,11,0.25)]" },
-  server: { name: "Server Console Desk", x: 50, y: 18, icon: Terminal, color: "text-pink-400 bg-pink-950/40 border-pink-500/30 shadow-[0_0_12px_rgba(236,72,153,0.25)]" },
-  core: { name: "Central AI Swarm Core", x: 50, y: 50, icon: Database, color: "text-cyan-400 bg-cyan-950/40 border-cyan-500/30 shadow-[0_0_15px_rgba(6,182,212,0.3)] animate-pulse" },
-  meeting: { name: "Holographic Briefing Pod", x: 20, y: 72, icon: Users, color: "text-emerald-400 bg-emerald-950/40 border-emerald-500/30 shadow-[0_0_12px_rgba(16,185,129,0.25)]" },
+  desk: {
+    name: "WORK PODS",
+    x: 50,
+    y: 76,
+    icon: Cpu,
+    color: "#22d3ee",
+    bg: "rgba(8, 145, 178, 0.18)",
+    task: "Drafting campaign angles...",
+  },
+  coffee: {
+    name: "COFFEE BAR",
+    x: 72,
+    y: 24,
+    icon: Coffee,
+    color: "#f59e0b",
+    bg: "rgba(245, 158, 11, 0.16)",
+    task: "Need coffee before next scan.",
+  },
+  server: {
+    name: "SERVER WALL",
+    x: 18,
+    y: 27,
+    icon: Terminal,
+    color: "#34d399",
+    bg: "rgba(16, 185, 129, 0.14)",
+    task: "Analyzing server telemetry...",
+  },
+  core: {
+    name: "AI CORE",
+    x: 50,
+    y: 50,
+    icon: Database,
+    color: "#67e8f9",
+    bg: "rgba(103, 232, 249, 0.14)",
+    task: "Syncing with swarm core...",
+  },
+  meeting: {
+    name: "SYNC TABLE",
+    x: 38,
+    y: 24,
+    icon: Users,
+    color: "#fb923c",
+    bg: "rgba(251, 146, 60, 0.15)",
+    task: "Aligning next move...",
+  },
+  rest: {
+    name: "REST PODS",
+    x: 13,
+    y: 63,
+    icon: Moon,
+    color: "#a78bfa",
+    bg: "rgba(167, 139, 250, 0.14)",
+    task: "Taking a standby nap...",
+  },
+} as const;
+
+type LandmarkKey = keyof typeof LANDMARKS;
+type LifeState = NonNullable<Agent["lifeState"]>;
+type CommandKey = "desk" | "coffee" | "server" | "pair" | "rest" | "idle";
+
+interface DialogueState {
+  agentAId: number;
+  agentBId: number;
+  lines: { id: number; speaker: string; text: string }[];
+  currentLineIndex: number;
+}
+
+const STATE_TO_LANDMARK: Record<LandmarkKey, LifeState> = {
+  desk: "working",
+  coffee: "coffee",
+  server: "analyzing",
+  core: "idle",
+  meeting: "meeting",
+  rest: "resting",
 };
+
+const STATE_CONFIG: Record<
+  LifeState,
+  { label: string; color: string; icon: typeof Cpu; vibe: string }
+> = {
+  working: { label: "Working", color: "#22d3ee", icon: Cpu, vibe: "desk glow active" },
+  walking: { label: "Walking", color: "#fbbf24", icon: Play, vibe: "moving through office" },
+  coffee: { label: "Coffee", color: "#f59e0b", icon: Coffee, vibe: "caffeine recharge" },
+  chatting: { label: "Chatting", color: "#34d399", icon: MessageSquare, vibe: "idea exchange" },
+  meeting: { label: "Meeting", color: "#fb923c", icon: Users, vibe: "team sync" },
+  analyzing: { label: "Analyzing", color: "#ec4899", icon: Terminal, vibe: "console scan" },
+  resting: { label: "Resting", color: "#a78bfa", icon: Heart, vibe: "energy recovery" },
+  sleeping: { label: "Sleeping", color: "#c4b5fd", icon: Moon, vibe: "standby nap" },
+  idle: { label: "Idle", color: "#94a3b8", icon: User, vibe: "awaiting directive" },
+};
+
+const COMMANDS: { command: CommandKey; icon: typeof Cpu; label: string; color: string }[] = [
+  { command: "desk", icon: Cpu, label: "Work Pod", color: "#22d3ee" },
+  { command: "coffee", icon: Coffee, label: "Coffee", color: "#f59e0b" },
+  { command: "pair", icon: MessageSquare, label: "Pair Chat", color: "#34d399" },
+  { command: "server", icon: Terminal, label: "Analyze", color: "#ec4899" },
+  { command: "rest", icon: Moon, label: "Sleep", color: "#a78bfa" },
+  { command: "idle", icon: User, label: "Standby", color: "#94a3b8" },
+];
+
+const ROLE_VISUALS: Record<
+  number,
+  { accent: string; soft: string; spritePosition: string; station: string; trait: string }
+> = {
+  1: {
+    accent: "#f59e0b",
+    soft: "rgba(245, 158, 11, 0.22)",
+    spritePosition: "6% 56%",
+    station: "Strategy Terminal",
+    trait: "market radar",
+  },
+  2: {
+    accent: "#ec4899",
+    soft: "rgba(236, 72, 153, 0.22)",
+    spritePosition: "28% 56%",
+    station: "Creative Console",
+    trait: "campaign sparks",
+  },
+  3: {
+    accent: "#fb923c",
+    soft: "rgba(251, 146, 60, 0.22)",
+    spritePosition: "50% 56%",
+    station: "CRM Rocket Dock",
+    trait: "lead momentum",
+  },
+  4: {
+    accent: "#38bdf8",
+    soft: "rgba(56, 189, 248, 0.22)",
+    spritePosition: "72% 56%",
+    station: "Finance Tablet",
+    trait: "margin sense",
+  },
+  5: {
+    accent: "#a3e635",
+    soft: "rgba(163, 230, 53, 0.2)",
+    spritePosition: "93% 56%",
+    station: "Ops Control Kit",
+    trait: "system pulse",
+  },
+};
+
+const THOUGHTS: Record<LandmarkKey, string[]> = {
+  desk: [
+    "Drafting campaign angles...",
+    "Updating launch checklist...",
+    "Mapping strategy metrics...",
+    "Writing the next action brief...",
+  ],
+  coffee: [
+    "Need coffee before next scan.",
+    "Espresso aroma online.",
+    "Recharging logic reserves.",
+  ],
+  server: [
+    "Analyzing server telemetry...",
+    "Checking latency drift...",
+    "Patching workflow queues...",
+  ],
+  core: [
+    "Syncing with swarm core...",
+    "Reviewing CEO dashboard...",
+    "Balancing room signals...",
+  ],
+  meeting: [
+    "Aligning strategy priorities...",
+    "Brainstorming launch hooks...",
+    "Scoring next team move...",
+  ],
+  rest: [
+    "Standing by in recharge mode.",
+    "Taking a standby nap...",
+    "Cooling down focus cores...",
+  ],
+};
+
+const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+
+function normalizeAgents(initialAgents: Agent[]) {
+  return initialAgents.map((agent) => ({
+    ...agent,
+    lifeState: agent.lifeState || "idle",
+    energy: agent.energy !== undefined ? agent.energy : 80,
+    focus: agent.focus !== undefined ? agent.focus : 80,
+    progress: agent.progress !== undefined ? agent.progress : 45,
+    position: agent.position || getAgentPosition(agent.id, "desk"),
+  }));
+}
+
+function getAgentPosition(agentId: number, landmarkKey: LandmarkKey) {
+  const landmark = LANDMARKS[landmarkKey];
+  const offset = agentId % 3;
+
+  if (landmarkKey === "desk") {
+    const slots = [
+      { x: 34, y: 78 },
+      { x: 50, y: 80 },
+      { x: 66, y: 77 },
+    ];
+    return slots[(agentId + 1) % slots.length];
+  }
+
+  if (landmarkKey === "meeting") return { x: 34 + offset * 5, y: 31 + offset };
+  if (landmarkKey === "coffee") return { x: 66 + offset * 4, y: 34 + offset };
+  if (landmarkKey === "server") return { x: 18 + offset * 4, y: 35 + offset };
+  if (landmarkKey === "rest") return { x: 10 + offset * 5, y: 68 + offset };
+  if (landmarkKey === "core") return { x: 45 + offset * 5, y: 55 + offset };
+
+  return { x: landmark.x, y: landmark.y };
+}
+
+function getRoleDestination(agent: Agent): LandmarkKey {
+  if ((agent.energy ?? 80) < 28) return Math.random() > 0.45 ? "coffee" : "rest";
+
+  const role = `${agent.name} ${agent.role}`.toLowerCase();
+  if (role.includes("marketing")) return pick(["desk", "meeting", "coffee", "core"]);
+  if (role.includes("sales")) return pick(["meeting", "coffee", "desk", "core"]);
+  if (role.includes("finance")) return pick(["server", "desk", "meeting", "rest"]);
+  if (role.includes("ops")) return pick(["server", "core", "desk", "coffee"]);
+  return pick(["desk", "meeting", "core", "server"]);
+}
+
+function getTaskFor(agent: Agent, landmarkKey: LandmarkKey) {
+  const role = `${agent.name} ${agent.role}`.toLowerCase();
+
+  if (landmarkKey === "desk" && role.includes("strategy")) return "Mapping market position...";
+  if (landmarkKey === "desk" && role.includes("marketing")) return "Drafting campaign hooks...";
+  if (landmarkKey === "desk" && role.includes("sales")) return "Tuning lead scripts...";
+  if (landmarkKey === "server" && role.includes("finance")) return "Checking margin signal...";
+  if (landmarkKey === "server" && role.includes("ops")) return "Scanning workflow health...";
+
+  return pick(THOUGHTS[landmarkKey]);
+}
+
+function getConversationLines(agentA: Agent, agentB: Agent) {
+  const pair = `${agentA.name} ${agentA.role} ${agentB.name} ${agentB.role}`.toLowerCase();
+
+  if (pair.includes("marketing") && pair.includes("sales")) {
+    return [
+      { id: agentA.id, speaker: agentA.name, text: "The hook is strong. Can Sales close it?" },
+      { id: agentB.id, speaker: agentB.name, text: "Give me the angle and I will test the script." },
+      { id: agentA.id, speaker: agentA.name, text: "Let's turn objections into offers." },
+      { id: agentB.id, speaker: agentB.name, text: "Deal flow updated. Ready to launch." },
+    ];
+  }
+
+  if (pair.includes("finance") && (pair.includes("ops") || pair.includes("strategy"))) {
+    return [
+      { id: agentA.id, speaker: agentA.name, text: "Budget signal is clean, but watch compute drift." },
+      { id: agentB.id, speaker: agentB.name, text: "I will keep the system pulse inside target." },
+      { id: agentA.id, speaker: agentA.name, text: "Good. Runway stays protected." },
+      { id: agentB.id, speaker: agentB.name, text: "Telemetry lock confirmed." },
+    ];
+  }
+
+  return [
+    { id: agentA.id, speaker: agentA.name, text: "Let's align the next room move." },
+    { id: agentB.id, speaker: agentB.name, text: "I see the same signal. Syncing now." },
+    { id: agentA.id, speaker: agentA.name, text: "Push the best idea to the swarm." },
+    { id: agentB.id, speaker: agentB.name, text: "Done. The room feels sharper already." },
+  ];
+}
 
 export default function OfficeSimulator({
   roomName,
@@ -25,295 +293,682 @@ export default function OfficeSimulator({
   initialAgents,
   onAddLog,
 }: OfficeSimulatorProps) {
-  const [agents, setAgents] = useState<Agent[]>(initialAgents);
-  const [selectedAgentId, setSelectedAgentId] = useState<number | null>(null);
+  const [agents, setAgents] = useState<Agent[]>(() => normalizeAgents(initialAgents));
+  const [selectedAgentId, setSelectedAgentId] = useState<number | null>(() => initialAgents[0]?.id || null);
+  const [dialogue, setDialogue] = useState<DialogueState | null>(null);
+  const [currentTime, setCurrentTime] = useState("");
+  const dialogueRef = useRef<DialogueState | null>(null);
+  const arrivalTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // Sync state when entering a new room
+  const isMarketingRoom = roomName.toLowerCase().includes("marketing");
+  const roomAccent = isMarketingRoom ? "#ec4899" : "#22d3ee";
+  const roomGlow = isMarketingRoom ? "rgba(236, 72, 153, 0.2)" : "rgba(34, 211, 238, 0.2)";
+
   useEffect(() => {
-    setAgents(initialAgents);
-    setSelectedAgentId(initialAgents[0]?.id || null);
-  }, [initialAgents]);
+    dialogueRef.current = dialogue;
+  }, [dialogue]);
 
-  const moveAgentTo = (agentId: number, landmarkKey: keyof typeof LANDMARKS, customTask?: string) => {
+  useEffect(() => {
+    const updateTime = () => {
+      setCurrentTime(
+        new Date().toLocaleTimeString("en-US", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+        })
+      );
+    };
+
+    updateTime();
+    const timer = setInterval(updateTime, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      arrivalTimers.current.forEach(clearTimeout);
+      arrivalTimers.current = [];
+    };
+  }, []);
+
+  const moveAgentTo = (
+    agentId: number,
+    landmarkKey: LandmarkKey,
+    customState?: LifeState,
+    customThought?: string
+  ) => {
     const landmark = LANDMARKS[landmarkKey];
     const agent = agents.find((a) => a.id === agentId);
     if (!agent) return;
 
-    const updatedStatus = landmarkKey === "desk" ? "working" : landmarkKey === "coffee" ? "idle" : "online";
-    const updatedTask = customTask || (landmarkKey === "coffee" ? "Taking coffee break" : landmarkKey === "server" ? "Analyzing console logs" : landmarkKey === "core" ? "Synchronizing system core" : landmarkKey === "meeting" ? "Attending swarm sync" : "Wandering in command room");
-    
-    // Call onAddLog outside the state updater to avoid rendering side-effects warning
-    onAddLog(`${agent.name} walking to ${landmark.name} for: "${updatedTask}"`, "info");
+    if (dialogue && (dialogue.agentAId === agentId || dialogue.agentBId === agentId)) {
+      setDialogue(null);
+      onAddLog("Conversation closed because an agent received a new room command.", "warning");
+    }
+
+    const targetState = customState || STATE_TO_LANDMARK[landmarkKey];
+    const targetTask = customThought || getTaskFor(agent, landmarkKey);
+    const targetPosition = getAgentPosition(agentId, landmarkKey);
+
+    onAddLog(`${agent.name} is walking to ${landmark.name}: "${targetTask}"`, "info");
 
     setAgents((prev) =>
       prev.map((a) => {
-        if (a.id === agentId) {
-          return {
-            ...a,
-            status: updatedStatus,
-            currentTask: updatedTask,
-            targetLocation: landmarkKey,
-            position: { x: landmark.x, y: landmark.y },
-            bubbleText: updatedTask,
-          };
-        }
-        return a;
+        if (a.id !== agentId) return a;
+
+        return {
+          ...a,
+          lifeState: "walking",
+          currentTask: `Walking to ${landmark.name}...`,
+          targetLocation: landmarkKey,
+          position: targetPosition,
+          bubbleText: `Heading to ${landmark.name}.`,
+          progress: 0,
+        };
       })
     );
+
+    const arrivalTimer = setTimeout(() => {
+      setAgents((prev) =>
+        prev.map((a) => {
+          if (a.id !== agentId || a.targetLocation !== landmarkKey) return a;
+
+          let energy = a.energy || 80;
+          let focus = a.focus || 80;
+
+          if (landmarkKey === "coffee") {
+            energy = Math.min(100, energy + 20);
+            focus = Math.min(100, focus + 5);
+          }
+
+          if (landmarkKey === "rest") {
+            energy = Math.min(100, energy + 30);
+          }
+
+          return {
+            ...a,
+            lifeState: targetState,
+            currentTask: targetTask,
+            bubbleText: targetState === "sleeping" ? "Zzz..." : targetTask,
+            energy,
+            focus,
+          };
+        })
+      );
+    }, 1700);
+
+    arrivalTimers.current.push(arrivalTimer);
   };
 
-  const handleCommand = (command: 'coffee' | 'server' | 'task') => {
+  const triggerPairChat = (agentA: Agent, agentB: Agent) => {
+    const lines = getConversationLines(agentA, agentB);
+
+    onAddLog(`${agentA.name} and ${agentB.name} are chatting at the AI core.`, "success");
+
+    setAgents((prev) =>
+      prev.map((agent) => {
+        if (agent.id === agentA.id) {
+          return {
+            ...agent,
+            lifeState: "chatting",
+            position: { x: 46, y: 58 },
+            targetLocation: "core",
+            bubbleText: lines[0].text,
+            currentTask: `Chat: "${lines[0].text}"`,
+            focus: Math.min(100, (agent.focus || 80) + 10),
+          };
+        }
+
+        if (agent.id === agentB.id) {
+          return {
+            ...agent,
+            lifeState: "chatting",
+            position: { x: 56, y: 58 },
+            targetLocation: "core",
+            bubbleText: "",
+            currentTask: "Listening for response...",
+            focus: Math.min(100, (agent.focus || 80) + 10),
+          };
+        }
+
+        return agent;
+      })
+    );
+
+    setDialogue({
+      agentAId: agentA.id,
+      agentBId: agentB.id,
+      lines,
+      currentLineIndex: 0,
+    });
+  };
+
+  const handleCommand = (
+    command: "desk" | "coffee" | "server" | "meeting" | "pair" | "rest" | "idle"
+  ) => {
     if (!selectedAgentId) {
-      onAddLog("Warning: No active agent selected for telemetry command.", "warning");
+      onAddLog("Warning: No active agent selected.", "warning");
       return;
     }
 
     const agent = agents.find((a) => a.id === selectedAgentId);
     if (!agent) return;
 
-    if (command === 'coffee') {
-      moveAgentTo(selectedAgentId, 'coffee', "Sipping espresso coffee...");
-    } else if (command === 'server') {
-      moveAgentTo(selectedAgentId, 'server', "Verifying server latency & core ports...");
-    } else if (command === 'task') {
-      const tasks = {
-        1: "Mapping strategy matrices...",
-        2: "Constructing marketing creative copies...",
-        3: "Closing customer leads CRM...",
-        4: "Reviewing company runway cash reserves...",
-        5: "Resolving pipeline queue latency bottleneck...",
-      };
-      const assignedTask = tasks[agent.id as keyof typeof tasks] || "Working on active dispatch...";
-      moveAgentTo(selectedAgentId, 'desk', assignedTask);
-    }
-  };
-
-  const handleLandmarkClick = (key: keyof typeof LANDMARKS) => {
-    if (!selectedAgentId) {
-      onAddLog("Alert: Please select an AI agent from the console to route.", "warning");
+    if (command === "pair") {
+      const partnerPool = agents.filter((a) => a.id !== selectedAgentId);
+      const partner = pick(partnerPool);
+      if (partner) triggerPairChat(agent, partner);
       return;
     }
+
+    if (command === "idle") {
+      moveAgentTo(selectedAgentId, "rest", "resting", "Standing by in recharge mode.");
+      return;
+    }
+
+    if (command === "rest") {
+      moveAgentTo(selectedAgentId, "rest", "sleeping", "Zzz...");
+      return;
+    }
+
+    moveAgentTo(selectedAgentId, command);
+  };
+
+  const handleLandmarkClick = (key: LandmarkKey) => {
+    if (!selectedAgentId) return;
     moveAgentTo(selectedAgentId, key);
   };
 
-  // Sims autonomous wander simulation
   useEffect(() => {
+    if (!dialogue) return;
+
     const interval = setInterval(() => {
-      setAgents((prev) => {
-        if (prev.length === 0) return prev;
-        
-        // Pick a random agent to move autonomously (35% probability, and not the currently active selected agent)
-        const randomIndex = Math.floor(Math.random() * prev.length);
-        const agent = prev[randomIndex];
+      setDialogue((prev) => {
+        if (!prev) return null;
 
-        if (Math.random() > 0.65 && agent.id !== selectedAgentId) {
-          const landmarkKeys = Object.keys(LANDMARKS) as Array<keyof typeof LANDMARKS>;
-          const randomLandmark = landmarkKeys[Math.floor(Math.random() * landmarkKeys.length)];
-          const target = LANDMARKS[randomLandmark];
+        const nextIndex = prev.currentLineIndex + 1;
+        if (nextIndex >= prev.lines.length) {
+          clearInterval(interval);
 
-          const thoughts = {
-            desk: ["Analyzing spreadsheet numbers", "Drafting logic brief", "Coding typescript components"],
-            coffee: ["Chitchatting at lounge", "Grabbing a matcha tea", "Pondering logic limits"],
-            server: ["Securing firewalls", "Optimizing clusters", "Rebooting terminal nodes"],
-            core: ["Transmitting database queries", "Syncing weights", "Refreshing swarm logs"],
-            meeting: ["Sketching roadmap diagrams", "Debating SLAs", "Drafting positioning briefs"],
-          };
-          const selectedThought = thoughts[randomLandmark][Math.floor(Math.random() * thoughts[randomLandmark].length)];
+          setAgents((prevAgents) =>
+            prevAgents.map((agent) => {
+              if (agent.id === prev.agentAId || agent.id === prev.agentBId) {
+                return {
+                  ...agent,
+                  lifeState: "idle",
+                  bubbleText: "Sync finished.",
+                  currentTask: "Awaiting next directive...",
+                };
+              }
 
-          return prev.map((a) => {
-            if (a.id === agent.id) {
+              return agent;
+            })
+          );
+
+          return null;
+        }
+
+        const nextLine = prev.lines[nextIndex];
+
+        setAgents((prevAgents) =>
+          prevAgents.map((agent) => {
+            if (agent.id === nextLine.id) {
               return {
-                ...a,
-                position: { x: target.x, y: target.y },
-                targetLocation: randomLandmark,
-                currentTask: selectedThought,
-                bubbleText: selectedThought,
+                ...agent,
+                bubbleText: nextLine.text,
+                currentTask: `Chat: "${nextLine.text}"`,
               };
             }
-            return a;
-          });
-        }
-        return prev;
+
+            if (agent.id === prev.agentAId || agent.id === prev.agentBId) {
+              return { ...agent, bubbleText: "" };
+            }
+
+            return agent;
+          })
+        );
+
+        return { ...prev, currentLineIndex: nextIndex };
       });
-    }, 7000);
+    }, 2800);
 
     return () => clearInterval(interval);
-  }, [selectedAgentId]);
+  }, [dialogue]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (dialogueRef.current) return;
+
+      setAgents((prev) => {
+        if (prev.length === 0) return prev;
+
+        return prev.map((agent) => {
+          let energy = Math.max(0, (agent.energy || 80) - (agent.lifeState === "working" ? 3 : 1));
+          let focus = Math.max(0, (agent.focus || 80) - (agent.lifeState === "working" ? 4 : 2));
+          let progress = agent.progress || 0;
+          let currentTask = agent.currentTask;
+          let bubbleText = agent.bubbleText;
+          let lifeState = agent.lifeState || "idle";
+          let targetLocation = agent.targetLocation;
+          let position = agent.position;
+
+          if (lifeState === "sleeping") {
+            energy = Math.min(100, energy + 15);
+            bubbleText = "Zzz...";
+            if (energy >= 95) {
+              lifeState = "idle";
+              currentTask = "Ready for dispatch.";
+              bubbleText = "Fully charged!";
+            }
+          } else if (lifeState === "coffee") {
+            energy = Math.min(100, energy + 10);
+            focus = Math.min(100, focus + 5);
+            bubbleText = "Need coffee before next scan.";
+            if (energy >= 95) {
+              lifeState = "idle";
+              currentTask = "Break complete.";
+              bubbleText = "Excellent caffeine boost!";
+            }
+          } else if (lifeState === "working" || lifeState === "analyzing" || lifeState === "meeting") {
+            progress = Math.min(100, progress + 12);
+
+            if (progress >= 100) {
+              onAddLog(`${agent.name} completed a visible room action.`, "success");
+              progress = 0;
+              currentTask = pick([
+                "Updating optimization pipelines...",
+                "Refreshing campaign vectors...",
+                "Checking pricing elasticity...",
+                "Scanning compute latency...",
+                "Reviewing lead thresholds...",
+              ]);
+              bubbleText = currentTask;
+            }
+          }
+
+          if (energy < 25 && lifeState !== "sleeping" && lifeState !== "coffee") {
+            const landmarkKey: LandmarkKey = Math.random() > 0.5 ? "coffee" : "rest";
+            lifeState = landmarkKey === "coffee" ? "coffee" : "sleeping";
+            targetLocation = landmarkKey;
+            position = getAgentPosition(agent.id, landmarkKey);
+            currentTask = landmarkKey === "coffee" ? "Recharging at coffee bar..." : "Sleeping in rest pod...";
+            bubbleText = landmarkKey === "coffee" ? "Grabbing coffee..." : "Zzz...";
+            progress = 0;
+          }
+
+          const canRoam =
+            agent.id !== selectedAgentId &&
+            lifeState !== "sleeping" &&
+            lifeState !== "coffee" &&
+            lifeState !== "chatting" &&
+            lifeState !== "walking";
+
+          if (canRoam && Math.random() < 0.32) {
+            const landmarkKey = getRoleDestination(agent);
+            lifeState = STATE_TO_LANDMARK[landmarkKey];
+            targetLocation = landmarkKey;
+            position = getAgentPosition(agent.id, landmarkKey);
+            currentTask = getTaskFor(agent, landmarkKey);
+            bubbleText = currentTask;
+            progress = 0;
+          }
+
+          return {
+            ...agent,
+            energy,
+            focus,
+            progress,
+            currentTask,
+            bubbleText,
+            lifeState,
+            targetLocation,
+            position,
+          };
+        });
+      });
+    }, 7600);
+
+    return () => clearInterval(interval);
+  }, [onAddLog, selectedAgentId]);
+
+  const selectedAgent = agents.find((agent) => agent.id === selectedAgentId);
+  const activeCount = agents.filter((agent) =>
+    ["working", "analyzing", "meeting", "chatting"].includes(agent.lifeState || "")
+  ).length;
+  const roomEnergy =
+    agents.length > 0
+      ? Math.round(agents.reduce((sum, agent) => sum + (agent.energy || 0), 0) / agents.length)
+      : 0;
+  const roomMood = Math.round((activeCount / Math.max(agents.length, 1)) * 40 + roomEnergy * 0.6);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Simulation Stage Viewport */}
-      <div className="lg:col-span-2 flex flex-col bg-slate-900/40 border border-cyan-500/15 rounded-lg p-4 relative overflow-hidden backdrop-blur-md">
-        <div className="flex items-center justify-between mb-4 border-b border-cyan-500/10 pb-3 z-10">
-          <div>
-            <span className="text-[10px] font-black text-cyan-400 uppercase tracking-widest font-outfit">Sims Swarm Live</span>
-            <h3 className="text-white font-bold font-outfit">{roomName} Simulator</h3>
+    <div className="space-y-6">
+      <div
+        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-3 backdrop-blur-md"
+        style={{ borderColor: `${roomAccent}33`, background: `linear-gradient(135deg, ${roomGlow}, rgba(15, 23, 42, 0.24))` }}
+      >
+        <div className="flex min-w-[220px] items-center gap-3">
+          <div
+            className="flex h-10 w-10 items-center justify-center rounded border bg-slate-950/50"
+            style={{ borderColor: `${roomAccent}66`, color: roomAccent, boxShadow: `0 0 16px ${roomGlow}` }}
+          >
+            <Sparkles size={19} />
           </div>
-          <span className="flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-extrabold uppercase bg-emerald-950/20 border border-emerald-500/20 text-emerald-400 font-outfit">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-            Simulating
-          </span>
+          <div>
+            <span className="block font-outfit text-[9px] font-black uppercase tracking-widest text-slate-500">
+              Live RPG Office
+            </span>
+            <h1 className="font-outfit text-sm font-black text-white">MPT AI Command Center</h1>
+            <p className="mt-0.5 max-w-xl truncate font-outfit text-[10px] font-semibold text-slate-400">
+              {roomDescription}
+            </p>
+          </div>
         </div>
 
-        {/* 2D Grid Sandbox */}
-        <div className="relative w-full h-[400px] border border-cyan-500/10 bg-slate-950/70 rounded-lg overflow-hidden flex items-center justify-center shadow-[inset_0_0_30px_rgba(0,0,0,0.8)]">
-          {/* Cybernetic grid visual styling */}
-          <div className="absolute inset-0 bg-[linear-gradient(rgba(0,240,255,0.015)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.015)_1px,transparent_1px)] bg-[size:24px_24px] pointer-events-none" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_30%,#02040a_95%)] pointer-events-none" />
-          
-          {/* Rendering landmarks */}
-          {Object.entries(LANDMARKS).map(([key, item]) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={key}
-                onClick={() => handleLandmarkClick(key as keyof typeof LANDMARKS)}
-                className={`absolute p-3 rounded-lg border flex flex-col items-center justify-center transition-all hover:scale-105 group cursor-pointer z-10`}
-                style={{ left: `${item.x}%`, top: `${item.y}%`, transform: 'translate(-50%, -50%)' }}
-                title={`Click to route selected agent to ${item.name}`}
-              >
-                <div className={`w-8 h-8 rounded border flex items-center justify-center transition-all ${item.color}`}>
-                  <Icon size={16} />
-                </div>
-                <span className="text-[9px] text-slate-500 font-bold tracking-wider mt-1 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap bg-slate-950/90 px-1.5 py-0.5 rounded border border-slate-800 absolute -bottom-5">
-                  {item.name}
-                </span>
-              </button>
-            );
-          })}
-
-          {/* Render walking agent characters */}
-          {agents.map((agent) => {
-            const isSelected = agent.id === selectedAgentId;
-            return (
-              <div
-                key={agent.id}
-                onClick={() => setSelectedAgentId(agent.id)}
-                className="absolute flex flex-col items-center justify-end z-20 cursor-pointer select-none"
-                style={{
-                  left: `${agent.position.x}%`,
-                  top: `${agent.position.y}%`,
-                  transform: 'translate(-50%, -80%)',
-                  transition: 'left 2s cubic-bezier(0.25, 0.8, 0.25, 1), top 2s cubic-bezier(0.25, 0.8, 0.25, 1)',
-                }}
-              >
-                {/* Speech thought bubble */}
-                {agent.bubbleText && (
-                  <div className="mb-2 relative animate-fade-in">
-                    <div className="bg-slate-900/95 border border-cyan-500/30 text-cyan-300 text-[10px] font-medium font-outfit px-2.5 py-1.5 rounded-lg max-w-[140px] text-center shadow-[0_4px_15px_rgba(0,0,0,0.5)] leading-tight whitespace-normal break-words">
-                      {agent.bubbleText}
-                    </div>
-                    {/* Speech bubble pointer */}
-                    <div className="absolute left-1/2 -bottom-1 -translate-x-1/2 w-2 h-2 border-r border-b border-cyan-500/30 bg-slate-900 rotate-45" />
-                  </div>
-                )}
-
-                {/* Character avatar frame */}
-                <div className="relative group">
-                  <div
-                    className={`w-11 h-11 rounded-full border-2 overflow-hidden flex items-center justify-center p-0.5 bg-slate-950 transition-all ${
-                      isSelected
-                        ? "border-cyan-400 scale-110 shadow-[0_0_15px_#00f0ff]"
-                        : "border-slate-600 hover:border-cyan-500 shadow-lg"
-                    }`}
-                  >
-                    <img
-                      src={agent.avatar}
-                      alt={agent.name}
-                      className="w-full h-full object-cover rounded-full"
-                    />
-                  </div>
-
-                  {/* Character name hover overlay */}
-                  <span className="absolute -bottom-5 left-1/2 -translate-x-1/2 text-[9px] font-black tracking-wide text-white bg-slate-900 border border-slate-800 rounded px-1.5 py-0.5 whitespace-nowrap shadow-md opacity-0 group-hover:opacity-100 transition-opacity">
-                    {agent.name}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        {[
+          ["ROOM", roomName],
+          ["AGENTS", `${activeCount} / ${agents.length} Active`],
+          ["MOOD", `${roomMood}%`],
+          ["TIME", currentTime || "10:42 AM"],
+        ].map(([label, value]) => (
+          <div key={label} className="min-w-[90px]">
+            <span className="block font-outfit text-[9px] font-bold uppercase text-slate-500">{label}</span>
+            <span className="font-outfit text-xs font-extrabold uppercase text-white">{value}</span>
+          </div>
+        ))}
       </div>
 
-      {/* Simulator Control Room Panel */}
-      <div className="flex flex-col bg-slate-900/40 border border-cyan-500/15 rounded-lg p-5 backdrop-blur-md">
-        <div className="border-b border-cyan-500/10 pb-3 mb-4">
-          <span className="text-[10px] font-black text-cyan-400 uppercase tracking-widest font-outfit">Swarm Controller</span>
-          <h3 className="text-white font-bold font-outfit">Console Telemetry</h3>
-        </div>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <div className="relative overflow-hidden rounded-lg border border-cyan-500/15 bg-slate-950/70 p-3 backdrop-blur-md">
+            <div
+              className="relative h-[560px] w-full overflow-hidden rounded-lg border border-cyan-500/10 bg-slate-950"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgba(2, 6, 23, 0.06), rgba(2, 6, 23, 0.28)), url('/assets/bg/isometric_control_room.png')",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}
+            >
+              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_50%_48%,rgba(34,211,238,0.12),transparent_35%),linear-gradient(180deg,transparent,rgba(2,6,23,0.3))]" />
 
-        {/* Selected Agent Display Card */}
-        <div className="space-y-4 flex-1 flex flex-col justify-between">
-          <div className="space-y-4">
-            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider font-outfit">Select Swarm Member</h4>
-            <div className="space-y-2">
-              {agents.map((agent) => (
-                <button
-                  key={agent.id}
-                  onClick={() => setSelectedAgentId(agent.id)}
-                  className={`w-full flex items-center gap-3 p-2.5 rounded-lg border text-left transition-all ${
-                    agent.id === selectedAgentId
-                      ? "border-cyan-500/40 bg-cyan-950/20 text-white"
-                      : "border-slate-800 bg-slate-950/30 text-slate-400 hover:border-slate-700 hover:text-white"
-                  }`}
-                >
-                  <img src={agent.avatar} alt={agent.name} className="w-8 h-8 rounded-full border border-slate-700 object-cover" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold font-outfit truncate">{agent.name}</p>
-                    <p className="text-[10px] text-slate-500 truncate font-semibold font-outfit">{agent.role}</p>
-                  </div>
-                  <span className={`w-2 h-2 rounded-full ${
-                    agent.status === 'working' ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : agent.status === 'idle' ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]' : 'bg-cyan-400'
-                  }`} />
-                </button>
-              ))}
-            </div>
+              <svg className="absolute inset-0 h-full w-full opacity-35" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <path
+                  d="M 18 35 L 38 31 L 50 55 L 66 34 L 50 80 M 50 55 L 13 68 M 50 55 L 72 34"
+                  stroke={roomAccent}
+                  strokeWidth="0.35"
+                  strokeDasharray="1.6 1.6"
+                  fill="none"
+                />
+              </svg>
 
-            {selectedAgentId && (
-              <div className="p-3.5 bg-slate-950/50 border border-cyan-500/10 rounded-lg space-y-2.5">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500 font-semibold uppercase font-outfit">Destination</span>
-                  <span className="text-cyan-400 font-bold uppercase font-outfit tracking-wide">
-                    {agents.find((a) => a.id === selectedAgentId)?.targetLocation || "idle"}
+              {Object.entries(LANDMARKS).map(([key, landmark]) => {
+                const Icon = landmark.icon;
+                const zoneIsActive = agents.some((agent) => agent.targetLocation === key);
+                return (
+                  <button
+                    key={key}
+                    onClick={() => handleLandmarkClick(key as LandmarkKey)}
+                    className="group absolute z-10 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 transition-all hover:scale-105"
+                    style={{ left: `${landmark.x}%`, top: `${landmark.y}%` }}
+                    title={`Route selected agent to ${landmark.name}`}
+                  >
+                    <span
+                      className={`rpg-zone-pad ${zoneIsActive ? "rpg-zone-pad-active" : ""}`}
+                      style={
+                        {
+                          "--zone-color": landmark.color,
+                          "--zone-bg": landmark.bg,
+                        } as CSSProperties
+                      }
+                    />
+                    <span
+                      className="relative -mt-7 inline-flex items-center gap-1.5 rounded border px-2 py-1 font-outfit text-[9px] font-black uppercase tracking-widest shadow-lg backdrop-blur-md"
+                      style={{
+                        color: landmark.color,
+                        borderColor: `${landmark.color}66`,
+                        background: "rgba(2, 6, 23, 0.82)",
+                      }}
+                    >
+                      <Icon size={10} />
+                      {landmark.name}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {agents.map((agent) => {
+                const isSelected = agent.id === selectedAgentId;
+                const roleVisual = ROLE_VISUALS[agent.id] || ROLE_VISUALS[1];
+                const state = agent.lifeState || "idle";
+                const stateConfig = STATE_CONFIG[state];
+                const StateIcon = stateConfig.icon;
+
+                return (
+                  <button
+                    key={agent.id}
+                    onClick={() => setSelectedAgentId(agent.id)}
+                    className={`rpg-agent-anchor absolute flex flex-col items-center ${isSelected ? "rpg-agent-selected" : ""}`}
+                    style={{
+                      left: `${agent.position.x}%`,
+                      top: `${agent.position.y}%`,
+                      zIndex: 40 + Math.round(agent.position.y),
+                    }}
+                    title={`${agent.name}: ${stateConfig.label}`}
+                  >
+                    {agent.bubbleText && (
+                      <span
+                        className="rpg-speech-bubble mb-2 max-w-[165px] rounded-lg border px-3 py-1.5 text-center font-outfit text-[10px] font-semibold leading-tight text-slate-100 shadow-2xl"
+                        style={{ borderColor: `${stateConfig.color}66`, boxShadow: `0 10px 28px rgba(0,0,0,0.65), 0 0 18px ${roleVisual.soft}` }}
+                      >
+                        {agent.bubbleText}
+                      </span>
+                    )}
+
+                    <span
+                      className="rpg-agent-platform"
+                      style={{ "--agent-color": roleVisual.accent, "--agent-soft": roleVisual.soft } as CSSProperties}
+                    />
+
+                    <span
+                      className={`rpg-agent-sprite rpg-state-${state}`}
+                      style={
+                        {
+                          backgroundPosition: roleVisual.spritePosition,
+                          "--agent-color": roleVisual.accent,
+                        } as CSSProperties
+                      }
+                    />
+
+                    <span
+                      className="absolute -right-2 top-[48%] flex h-8 w-8 items-center justify-center rounded-full border bg-slate-950/90 shadow-xl"
+                      style={{ borderColor: `${stateConfig.color}77`, color: stateConfig.color }}
+                    >
+                      <StateIcon size={14} />
+                    </span>
+
+                    <span
+                      className="mt-1 max-w-[110px] truncate rounded-full border bg-slate-950/85 px-2 py-1 font-outfit text-[9px] font-black uppercase tracking-wider text-white"
+                      style={{ borderColor: `${roleVisual.accent}66` }}
+                    >
+                      {agent.name.split(" ")[0]}
+                    </span>
+                  </button>
+                );
+              })}
+
+              <div className="absolute bottom-4 left-4 z-50 w-40 rounded border border-cyan-500/20 bg-slate-950/90 p-2 shadow-2xl">
+                <div className="mb-2 flex items-center justify-between border-b border-cyan-500/10 pb-1">
+                  <span className="font-outfit text-[8px] font-black uppercase tracking-widest text-cyan-400">
+                    Floor Map
                   </span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
                 </div>
-                <div className="text-xs">
-                  <span className="text-slate-500 font-semibold uppercase block font-outfit mb-1">Current Logic Thought</span>
-                  <p className="text-slate-300 font-medium font-outfit bg-slate-950 p-2 rounded border border-slate-900 text-[11px] leading-relaxed">
-                    {agents.find((a) => a.id === selectedAgentId)?.currentTask || "Idle standby mode."}
-                  </p>
+                <div className="relative h-24 overflow-hidden rounded border border-slate-800 bg-slate-900/70">
+                  <div className="absolute inset-0 bg-[linear-gradient(rgba(0,240,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.03)_1px,transparent_1px)] bg-[size:10px_10px]" />
+                  {agents.map((agent) => {
+                    const roleVisual = ROLE_VISUALS[agent.id] || ROLE_VISUALS[1];
+                    return (
+                      <span
+                        key={agent.id}
+                        className="absolute rounded-full transition-all duration-1000"
+                        style={{
+                          left: `${agent.position.x}%`,
+                          top: `${agent.position.y}%`,
+                          width: agent.id === selectedAgentId ? 9 : 6,
+                          height: agent.id === selectedAgentId ? 9 : 6,
+                          background: roleVisual.accent,
+                          boxShadow: `0 0 10px ${roleVisual.accent}`,
+                          transform: "translate(-50%, -50%)",
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Quick Action Commands */}
-          <div className="space-y-2 pt-4 border-t border-cyan-500/10">
-            <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider font-outfit mb-2">Sims Telemetry Action</h4>
-            <button
-              onClick={() => handleCommand('task')}
-              className="w-full flex items-center justify-center gap-2 min-height-[38px] py-2.5 rounded-lg border border-cyan-500/30 text-cyan-400 bg-cyan-950/20 font-bold text-xs uppercase tracking-wider font-outfit hover:border-cyan-400 hover:bg-cyan-950/40 hover:text-white transition-all shadow-[0_0_8px_rgba(0,240,255,0.1)] hover:shadow-[0_0_15px_rgba(0,240,255,0.2)]"
-            >
-              <Cpu size={14} />
-              Work on Room Task
-            </button>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={() => handleCommand('coffee')}
-                className="flex items-center justify-center gap-2 min-height-[38px] py-2.5 rounded-lg border border-amber-500/30 text-amber-400 bg-amber-950/20 font-bold text-xs uppercase tracking-wider font-outfit hover:border-amber-400 hover:bg-amber-950/40 hover:text-white transition-all shadow-[0_0_8px_rgba(245,158,11,0.1)] hover:shadow-[0_0_15px_rgba(245,158,11,0.2)]"
-              >
-                <Coffee size={14} />
-                Coffee Break
-              </button>
-              <button
-                onClick={() => handleCommand('server')}
-                className="flex items-center justify-center gap-2 min-height-[38px] py-2.5 rounded-lg border border-pink-500/30 text-pink-400 bg-pink-950/20 font-bold text-xs uppercase tracking-wider font-outfit hover:border-pink-400 hover:bg-pink-950/40 hover:text-white transition-all shadow-[0_0_8px_rgba(236,72,153,0.1)] hover:shadow-[0_0_15px_rgba(236,72,153,0.2)]"
-              >
-                <Terminal size={14} />
-                Check Console
-              </button>
+              <div className="absolute bottom-4 right-4 z-50 hidden max-w-[260px] rounded border border-slate-700/80 bg-slate-950/90 p-3 shadow-2xl sm:block">
+                <span className="block font-outfit text-[8px] font-black uppercase tracking-widest text-slate-500">
+                  Live Office Loop
+                </span>
+                <p className="mt-1 font-outfit text-[11px] font-semibold leading-relaxed text-slate-300">
+                  Agents walk to work pods, coffee, the AI core, server wall, sync table, and rest pods based on role,
+                  energy, and focus.
+                </p>
+              </div>
             </div>
           </div>
+        </div>
+
+        <div className="flex flex-col rounded-lg border border-cyan-500/15 bg-slate-900/40 p-5 backdrop-blur-md">
+          <div className="mb-4 flex items-center justify-between border-b border-cyan-500/10 pb-3">
+            <div>
+              <span className="font-outfit text-[10px] font-black uppercase tracking-widest text-cyan-400">
+                Selected Agent
+              </span>
+              <h3 className="font-outfit font-bold text-white">RPG Telemetry</h3>
+            </div>
+            <ShieldCheck size={18} className="text-emerald-400" />
+          </div>
+
+          {selectedAgent ? (
+            <div className="flex flex-1 flex-col justify-between gap-4">
+              <div className="space-y-4">
+                <div className="relative overflow-hidden rounded-lg border border-slate-800 bg-slate-950/60 p-4">
+                  <div
+                    className="absolute inset-x-0 bottom-0 h-20 opacity-50"
+                    style={{ background: `radial-gradient(circle at 50% 100%, ${(ROLE_VISUALS[selectedAgent.id] || ROLE_VISUALS[1]).soft}, transparent 70%)` }}
+                  />
+                  <div className="relative flex items-center gap-4">
+                    <span
+                      className="rpg-agent-sprite rpg-agent-sprite-panel"
+                      style={
+                        {
+                          backgroundPosition: (ROLE_VISUALS[selectedAgent.id] || ROLE_VISUALS[1]).spritePosition,
+                          "--agent-color": (ROLE_VISUALS[selectedAgent.id] || ROLE_VISUALS[1]).accent,
+                        } as CSSProperties
+                      }
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h4 className="truncate font-outfit text-base font-black text-white">{selectedAgent.name}</h4>
+                      <p className="mt-0.5 truncate font-outfit text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                        {selectedAgent.role}
+                      </p>
+                      <span
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-full border px-2 py-1 font-outfit text-[9px] font-black uppercase tracking-wider"
+                        style={{
+                          color: STATE_CONFIG[selectedAgent.lifeState || "idle"].color,
+                          borderColor: `${STATE_CONFIG[selectedAgent.lifeState || "idle"].color}55`,
+                          background: "rgba(15, 23, 42, 0.72)",
+                        }}
+                      >
+                        {(() => {
+                          const Icon = STATE_CONFIG[selectedAgent.lifeState || "idle"].icon;
+                          return <Icon size={11} />;
+                        })()}
+                        {STATE_CONFIG[selectedAgent.lifeState || "idle"].label}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    ["Energy", selectedAgent.energy || 0, selectedAgent.energy && selectedAgent.energy < 40 ? "#fb7185" : "#22d3ee"],
+                    ["Focus", selectedAgent.focus || 0, "#34d399"],
+                  ].map(([label, value, color]) => (
+                    <div key={label} className="rounded-lg border border-slate-800 bg-slate-950/40 p-3">
+                      <div className="mb-2 flex justify-between font-outfit text-[10px] font-bold uppercase tracking-wider">
+                        <span className="text-slate-500">{label}</span>
+                        <span style={{ color: color as string }}>{value}%</span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-slate-900">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${value}%`,
+                            background: color as string,
+                            boxShadow: `0 0 10px ${color}`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3">
+                  <div className="mb-2 flex justify-between font-outfit text-[10px] font-black uppercase tracking-wider">
+                    <span className="text-slate-500">Current Action</span>
+                    <span className="text-cyan-400">{selectedAgent.progress || 0}%</span>
+                  </div>
+                  <p className="truncate font-outfit text-[11px] font-semibold text-slate-300">
+                    {selectedAgent.currentTask}
+                  </p>
+                  <div className="mt-2 h-1 overflow-hidden rounded-full bg-slate-900">
+                    <div
+                      className="h-full rounded-full bg-cyan-400 shadow-[0_0_8px_#06b6d4] transition-all duration-500"
+                      style={{ width: `${selectedAgent.progress || 0}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-lg border border-slate-800 bg-slate-950/40 p-3">
+                  <span className="mb-1 block font-outfit text-[9px] font-black uppercase tracking-wider text-slate-500">
+                    Room Identity
+                  </span>
+                  <div className="grid grid-cols-2 gap-2 font-outfit text-[11px] font-semibold text-slate-300">
+                    <span>{(ROLE_VISUALS[selectedAgent.id] || ROLE_VISUALS[1]).station}</span>
+                    <span>{STATE_CONFIG[selectedAgent.lifeState || "idle"].vibe}</span>
+                    <span>{(ROLE_VISUALS[selectedAgent.id] || ROLE_VISUALS[1]).trait}</span>
+                    <span>{selectedAgent.targetLocation}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-3 border-t border-cyan-500/10 pt-3">
+                <span className="block font-outfit text-[9px] font-black uppercase tracking-widest text-slate-500">
+                  Quick Commands
+                </span>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {COMMANDS.map(({ command, icon: Icon, label, color }) => (
+                    <button
+                      key={command}
+                      onClick={() => handleCommand(command)}
+                      className="flex items-center justify-center gap-2 rounded-lg border bg-slate-950/30 py-2 font-outfit text-[11px] font-bold uppercase tracking-wider transition-all hover:bg-slate-950/70 hover:text-white"
+                      style={{ borderColor: `${color}44`, color }}
+                    >
+                      <Icon size={12} />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className="py-10 text-center font-outfit text-xs font-semibold italic text-slate-500">
+              Select an agent from the room.
+            </p>
+          )}
         </div>
       </div>
     </div>

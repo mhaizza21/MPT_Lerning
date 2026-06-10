@@ -13,6 +13,10 @@ export const initialAgents: Agent[] = [
     position: { x: 22, y: 35 },
     targetLocation: "desk",
     bubbleText: "Competitor position mapping...",
+    lifeState: "working",
+    energy: 85,
+    focus: 90,
+    progress: 58,
   },
   {
     id: 2,
@@ -26,6 +30,10 @@ export const initialAgents: Agent[] = [
     position: { x: 22, y: 35 },
     targetLocation: "desk",
     bubbleText: "Writing campaign copy...",
+    lifeState: "working",
+    energy: 78,
+    focus: 85,
+    progress: 35,
   },
   {
     id: 3,
@@ -39,6 +47,10 @@ export const initialAgents: Agent[] = [
     position: { x: 80, y: 72 },
     targetLocation: "coffee",
     bubbleText: "Sipping matcha, scoring objections...",
+    lifeState: "coffee",
+    energy: 65,
+    focus: 75,
+    progress: 80,
   },
   {
     id: 4,
@@ -49,9 +61,13 @@ export const initialAgents: Agent[] = [
     priority: "high",
     avatar: "/assets/agents/agent-4-finance.png",
     assignedRoom: "ceo",
-    position: { x: 80, y: 72 },
-    targetLocation: "coffee",
+    position: { x: 80, y: 25 },
+    targetLocation: "rest",
     bubbleText: "Reviewing runway indicators...",
+    lifeState: "resting",
+    energy: 45,
+    focus: 80,
+    progress: 15,
   },
   {
     id: 5,
@@ -65,6 +81,10 @@ export const initialAgents: Agent[] = [
     position: { x: 50, y: 18 },
     targetLocation: "server",
     bubbleText: "Checking SLA queues on server...",
+    lifeState: "analyzing",
+    energy: 90,
+    focus: 95,
+    progress: 72,
   },
 ];
 
@@ -80,6 +100,7 @@ export const initialRooms: Room[] = [
       server: { name: "Operations Mainframe", x: 50, y: 18 },
       core: { name: "AI Swarm Core", x: 50, y: 50 },
       meeting: { name: "Executive Sofa Lounge", x: 22, y: 72 },
+      rest: { name: "Executive Rest Cabin", x: 80, y: 25 },
     }
   },
   {
@@ -93,6 +114,7 @@ export const initialRooms: Room[] = [
       server: { name: "Pixel Ad Server", x: 50, y: 18 },
       core: { name: "Growth Core", x: 50, y: 50 },
       meeting: { name: "Holographic Table", x: 22, y: 72 },
+      rest: { name: "Creative Beanbag Pods", x: 80, y: 25 },
     }
   }
 ];

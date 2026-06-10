@@ -63,3 +63,175 @@ body::after {
 .animate-fade-in {
   animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+@keyframes rpgIdleBob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.01); }
+}
+
+@keyframes rpgWalkBob {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-8px) rotate(1.5deg); }
+}
+
+@keyframes rpgZonePulse {
+  0%, 100% { opacity: 0.58; transform: rotate(-8deg) scale(1); }
+  50% { opacity: 0.95; transform: rotate(-8deg) scale(1.08); }
+}
+
+@keyframes rpgScan {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 0% 180%; }
+}
+
+@keyframes rpgBubblePop {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.rpg-agent-anchor {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  transform: translate(-50%, -88%);
+  transition:
+    left 1.7s cubic-bezier(0.22, 1, 0.36, 1),
+    top 1.7s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.2s ease;
+}
+
+.rpg-agent-anchor:hover {
+  filter: brightness(1.12);
+}
+
+.rpg-agent-selected .rpg-agent-sprite {
+  filter: drop-shadow(0 0 14px var(--agent-color)) drop-shadow(0 20px 18px rgba(0, 0, 0, 0.7));
+}
+
+.rpg-agent-platform {
+  position: absolute;
+  bottom: 3px;
+  width: 76px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--agent-color), transparent 35%);
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, var(--agent-soft), rgba(2, 6, 23, 0.72) 72%);
+  box-shadow: 0 0 18px var(--agent-soft);
+  transform: perspective(180px) rotateX(58deg);
+}
+
+.rpg-agent-sprite {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 136px;
+  background-image: url("/assets/agents/agent-lineup-future-office-v1.png");
+  background-repeat: no-repeat;
+  background-size: 575% auto;
+  border-radius: 42% 42% 26% 26%;
+  filter: drop-shadow(0 16px 14px rgba(0, 0, 0, 0.72));
+  mask-image: radial-gradient(ellipse at center, #000 68%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 68%, transparent 85%);
+  animation: rpgIdleBob 3.2s ease-in-out infinite;
+}
+
+.rpg-agent-sprite-panel {
+  width: 90px;
+  height: 124px;
+  flex: 0 0 auto;
+  background-size: 585% auto;
+  animation-duration: 4s;
+}
+
+.rpg-state-walking {
+  animation: rpgWalkBob 0.72s ease-in-out infinite;
+}
+
+.rpg-state-working,
+.rpg-state-analyzing {
+  filter: drop-shadow(0 0 10px var(--agent-color)) drop-shadow(0 16px 14px rgba(0, 0, 0, 0.72));
+}
+
+.rpg-state-sleeping {
+  opacity: 0.82;
+  animation-duration: 4.8s;
+}
+
+.rpg-speech-bubble {
+  position: relative;
+  background: rgba(2, 6, 23, 0.94);
+  animation: rpgBubblePop 0.24s ease-out both;
+}
+
+.rpg-speech-bubble::after {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  content: "";
+  background: rgba(2, 6, 23, 0.94);
+  border-right: 1px solid currentColor;
+  border-bottom: 1px solid currentColor;
+  transform: translateX(-50%) rotate(45deg);
+  opacity: 0.45;
+}
+
+.rpg-zone-pad {
+  display: block;
+  width: 124px;
+  height: 62px;
+  border: 1px solid color-mix(in srgb, var(--zone-color), transparent 38%);
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg, var(--zone-bg), rgba(2, 6, 23, 0.26)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 12px);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--zone-color), transparent 72%);
+  transform: perspective(180px) rotateX(58deg) rotateZ(-8deg);
+}
+
+.rpg-zone-pad-active {
+  animation: rpgZonePulse 2.2s ease-in-out infinite;
+}
+
+.rpg-state-analyzing::after,
+.rpg-state-working::after {
+  position: absolute;
+  inset: 12px 10px;
+  border-radius: 999px;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  background-size: 100% 42%;
+  mix-blend-mode: screen;
+  animation: rpgScan 1.9s linear infinite;
+}
+
+@media (max-width: 640px) {
+  .rpg-agent-anchor {
+    transform: translate(-50%, -84%);
+  }
+
+  .rpg-agent-platform {
+    width: 58px;
+    height: 22px;
+  }
+
+  .rpg-agent-sprite {
+    width: 70px;
+    height: 106px;
+    background-size: 590% auto;
+  }
+
+  .rpg-agent-sprite-panel {
+    width: 78px;
+    height: 110px;
+  }
+
+  .rpg-zone-pad {
+    width: 90px;
+    height: 48px;
+  }
+}

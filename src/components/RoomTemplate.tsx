@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Agent, LogEntry } from "../types";
 import OfficeSimulator from "./OfficeSimulator";
-import { Terminal, Send, ShieldCheck } from "lucide-react";
+import { Terminal, Send } from "lucide-react";
 import { initialLogs } from "../data/mockData";
 
 interface RoomTemplateProps {
@@ -61,22 +61,10 @@ export default function RoomTemplate({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between border-b border-cyan-500/10 pb-4 gap-4">
-        <div>
-          <span className="text-[10px] font-black text-cyan-400 tracking-[0.2em] font-outfit uppercase">Command Room</span>
-          <h1 className="text-2xl font-black text-white font-outfit mt-1">{roomTitle}</h1>
-          <p className="text-slate-400 text-sm font-medium font-outfit max-w-2xl mt-1.5">{roomDescription}</p>
-        </div>
-        <div className="flex items-center gap-2 self-start md:self-auto bg-slate-900 border border-slate-800 p-2.5 rounded-lg">
-          <ShieldCheck className="text-cyan-400" size={18} />
-          <span className="text-[11px] font-bold text-slate-400 font-outfit uppercase tracking-wider">SECURE TELEMETRY LIVE</span>
-        </div>
-      </div>
-
+    <div className="space-y-6" data-room-id={roomId}>
       {/* Simulator Interface Wrapper */}
       <OfficeSimulator
+        key={roomId}
         roomName={roomTitle}
         roomDescription={roomDescription}
         initialAgents={departmentAgents}

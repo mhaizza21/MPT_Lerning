@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { initialAgents, initialRooms, initialLogs } from "@/data/mockData";
 import { LogEntry } from "@/types";
-import { Layout, Cpu, Network, RefreshCw, Activity, CheckCircle, Database } from "lucide-react";
+import { Cpu, Network, RefreshCw, Activity, CheckCircle, Database } from "lucide-react";
 
 export default function DashboardPage() {
   const [logs, setLogs] = useState<LogEntry[]>(initialLogs);
@@ -22,9 +22,10 @@ export default function DashboardPage() {
       second: "2-digit",
     });
 
+    const logId = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     setLogs((prev) => [
       {
-        id: String(prev.length + 1),
+        id: logId,
         timestamp,
         text: "Initiating global swarm sync... connecting to neural channels.",
         type: "info",
@@ -39,9 +40,10 @@ export default function DashboardPage() {
         minute: "2-digit",
         second: "2-digit",
       });
+      const completeId = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
       setLogs((prev) => [
         {
-          id: String(prev.length + 1),
+          id: completeId,
           timestamp: completionTime,
           text: "Global swarm sync complete. Swarm latency: 8ms. Coordinates matched.",
           type: "success",
