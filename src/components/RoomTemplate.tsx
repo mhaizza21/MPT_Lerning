@@ -19,23 +19,17 @@ export default function RoomTemplate({
   roomDescription,
   departmentAgents,
 }: RoomTemplateProps) {
-  const [logs, setLogs] = useState<LogEntry[]>(() =>
-    initialLogs.filter((log) => log.text.includes(roomTitle) || log.text.includes("Swarm") || log.type === "success")
-  );
+  const [logs, setLogs] = useState<LogEntry[]>(initialLogs);
   const [consoleInput, setConsoleInput] = useState("");
 
-  const handleAddLog = (text: string, type: 'info' | 'success' | 'warning' | 'error') => {
-    const timestamp = new Date().toLocaleTimeString("en-US", {
-      hour12: false,
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    });
-    const logId = `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    setLogs((prev) => [
-      { id: logId, timestamp, text, type },
-      ...prev.slice(0, 15),
-    ]);
+  const handleAddLog = (text: string, type: "info" | "success" | "warning" | "error") => {
+    const newLog: LogEntry = {
+      id: Date.now().toString(),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      text,
+      type,
+    };
+    setLogs((prev) => [newLog, ...prev]);
   };
 
   const handleConsoleSubmit = (e: React.FormEvent) => {

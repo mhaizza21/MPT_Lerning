@@ -25,55 +25,82 @@ interface OfficeSimulatorProps {
 }
 
 const LANDMARKS = {
-  desk: {
-    name: "WORK PODS",
+  desk_strategy: {
+    name: "STRATEGY DESK",
     x: 50,
-    y: 76,
+    y: 70,
     icon: Cpu,
-    color: "#22d3ee",
-    bg: "rgba(8, 145, 178, 0.18)",
+    color: "#f59e0b",
+    bg: "rgba(245, 158, 11, 0.18)",
+    task: "Mapping strategy metrics...",
+  },
+  desk_marketing: {
+    name: "MARKETING STUDIO",
+    x: 85,
+    y: 60,
+    icon: Cpu,
+    color: "#ec4899",
+    bg: "rgba(236, 72, 153, 0.18)",
     task: "Drafting campaign angles...",
+  },
+  desk_sales: {
+    name: "SALES CONSOLE",
+    x: 60,
+    y: 45,
+    icon: Cpu,
+    color: "#fb923c",
+    bg: "rgba(251, 146, 60, 0.18)",
+    task: "Reviewing lead pipeline...",
+  },
+  desk_finance: {
+    name: "FINANCE TERMINAL",
+    x: 12,
+    y: 50,
+    icon: Cpu,
+    color: "#34d399",
+    bg: "rgba(52, 211, 153, 0.18)",
+    task: "Analyzing margin signals...",
+  },
+  desk_ops: {
+    name: "OPS CONTROL",
+    x: 35,
+    y: 40,
+    icon: Cpu,
+    color: "#38bdf8",
+    bg: "rgba(56, 189, 248, 0.18)",
+    task: "Monitoring workflow queues...",
   },
   coffee: {
     name: "COFFEE BAR",
-    x: 72,
-    y: 24,
+    x: 75,
+    y: 25,
     icon: Coffee,
     color: "#f59e0b",
     bg: "rgba(245, 158, 11, 0.16)",
     task: "Need coffee before next scan.",
   },
-  server: {
-    name: "SERVER WALL",
-    x: 18,
-    y: 27,
-    icon: Terminal,
-    color: "#34d399",
-    bg: "rgba(16, 185, 129, 0.14)",
-    task: "Analyzing server telemetry...",
-  },
   core: {
     name: "AI CORE",
     x: 50,
-    y: 50,
+    y: 55,
     icon: Database,
     color: "#67e8f9",
     bg: "rgba(103, 232, 249, 0.14)",
     task: "Syncing with swarm core...",
   },
   meeting: {
-    name: "SYNC TABLE",
-    x: 38,
-    y: 24,
+    name: "SYNC LOUNGE",
+    x: 88,
+    y: 40,
     icon: Users,
-    color: "#fb923c",
-    bg: "rgba(251, 146, 60, 0.15)",
+    color: "#a78bfa",
+    bg: "rgba(167, 139, 250, 0.15)",
     task: "Aligning next move...",
   },
   rest: {
     name: "REST PODS",
-    x: 13,
-    y: 63,
+    x: 20,
+    y: 30,
     icon: Moon,
     color: "#a78bfa",
     bg: "rgba(167, 139, 250, 0.14)",
@@ -92,10 +119,13 @@ interface DialogueState {
   currentLineIndex: number;
 }
 
-const STATE_TO_LANDMARK: Record<LandmarkKey, LifeState> = {
-  desk: "working",
+const STATE_TO_LANDMARK: Partial<Record<LandmarkKey, LifeState>> = {
+  desk_strategy: "working",
+  desk_marketing: "working",
+  desk_sales: "working",
+  desk_finance: "working",
+  desk_ops: "working",
   coffee: "coffee",
-  server: "analyzing",
   core: "idle",
   meeting: "meeting",
   rest: "resting",
@@ -167,21 +197,35 @@ const ROLE_VISUALS: Record<
 };
 
 const THOUGHTS: Record<LandmarkKey, string[]> = {
-  desk: [
-    "Drafting campaign angles...",
-    "Updating launch checklist...",
+  desk_strategy: [
     "Mapping strategy metrics...",
-    "Writing the next action brief...",
+    "Updating launch checklist...",
+    "Reviewing market trends...",
+  ],
+  desk_marketing: [
+    "Drafting campaign angles...",
+    "A/B testing ad copy...",
+    "Optimizing user funnel...",
+  ],
+  desk_sales: [
+    "Reviewing lead pipeline...",
+    "Tuning email outreach...",
+    "Updating CRM records...",
+  ],
+  desk_finance: [
+    "Analyzing margin signals...",
+    "Reconciling ledger entries...",
+    "Forecasting Q3 budget...",
+  ],
+  desk_ops: [
+    "Monitoring workflow queues...",
+    "Scanning system health...",
+    "Patching infrastructure...",
   ],
   coffee: [
     "Need coffee before next scan.",
     "Espresso aroma online.",
     "Recharging logic reserves.",
-  ],
-  server: [
-    "Analyzing server telemetry...",
-    "Checking latency drift...",
-    "Patching workflow queues...",
   ],
   core: [
     "Syncing with swarm core...",
@@ -209,28 +253,64 @@ function normalizeAgents(initialAgents: Agent[]) {
     energy: agent.energy !== undefined ? agent.energy : 80,
     focus: agent.focus !== undefined ? agent.focus : 80,
     progress: agent.progress !== undefined ? agent.progress : 45,
-    position: agent.position || getAgentPosition(agent.id, "desk"),
+    position: agent.position || getAgentPosition(agent.id, "desk_strategy"),
   }));
 }
 
 function getAgentPosition(agentId: number, landmarkKey: LandmarkKey) {
   const landmark = LANDMARKS[landmarkKey];
-  const offset = agentId % 3;
 
-  if (landmarkKey === "desk") {
-    const slots = [
-      { x: 34, y: 78 },
-      { x: 50, y: 80 },
-      { x: 66, y: 77 },
-    ];
-    return slots[(agentId + 1) % slots.length];
+  if (landmarkKey === "desk_strategy") {
+    return { x: 50, y: 65 };
+  }
+  if (landmarkKey === "desk_marketing") {
+    return { x: 80, y: 55 };
+  }
+  if (landmarkKey === "desk_sales") {
+    return { x: 55, y: 45 };
+  }
+  if (landmarkKey === "desk_finance") {
+    return { x: 18, y: 55 };
+  }
+  if (landmarkKey === "desk_ops") {
+    return { x: 42, y: 40 };
   }
 
-  if (landmarkKey === "meeting") return { x: 34 + offset * 5, y: 31 + offset };
-  if (landmarkKey === "coffee") return { x: 66 + offset * 4, y: 34 + offset };
-  if (landmarkKey === "server") return { x: 18 + offset * 4, y: 35 + offset };
-  if (landmarkKey === "rest") return { x: 10 + offset * 5, y: 68 + offset };
-  if (landmarkKey === "core") return { x: 45 + offset * 5, y: 55 + offset };
+  if (landmarkKey === "meeting") {
+    const slots = [
+      { x: 85, y: 35 },
+      { x: 92, y: 35 },
+      { x: 88, y: 45 },
+    ];
+    return slots[agentId % slots.length];
+  }
+
+  if (landmarkKey === "coffee") {
+    const slots = [
+      { x: 70, y: 25 },
+      { x: 80, y: 25 },
+      { x: 75, y: 30 },
+    ];
+    return slots[agentId % slots.length];
+  }
+
+  if (landmarkKey === "rest") {
+    const slots = [
+      { x: 15, y: 30 },
+      { x: 25, y: 25 },
+      { x: 20, y: 35 },
+    ];
+    return slots[agentId % slots.length];
+  }
+
+  if (landmarkKey === "core") {
+    const slots = [
+      { x: 45, y: 55 },
+      { x: 55, y: 55 },
+      { x: 50, y: 60 },
+    ];
+    return slots[agentId % slots.length];
+  }
 
   return { x: landmark.x, y: landmark.y };
 }
@@ -239,23 +319,15 @@ function getRoleDestination(agent: Agent): LandmarkKey {
   if ((agent.energy ?? 80) < 28) return Math.random() > 0.45 ? "coffee" : "rest";
 
   const role = `${agent.name} ${agent.role}`.toLowerCase();
-  if (role.includes("marketing")) return pick(["desk", "meeting", "coffee", "core"]);
-  if (role.includes("sales")) return pick(["meeting", "coffee", "desk", "core"]);
-  if (role.includes("finance")) return pick(["server", "desk", "meeting", "rest"]);
-  if (role.includes("ops")) return pick(["server", "core", "desk", "coffee"]);
-  return pick(["desk", "meeting", "core", "server"]);
+  if (role.includes("marketing")) return pick(["desk_marketing", "meeting", "coffee", "core"]);
+  if (role.includes("sales")) return pick(["meeting", "coffee", "desk_sales", "core"]);
+  if (role.includes("finance")) return pick(["desk_finance", "desk_finance", "meeting", "rest"]);
+  if (role.includes("ops")) return pick(["desk_ops", "core", "desk_ops", "coffee"]);
+  return pick(["desk_strategy", "meeting", "core", "desk_ops"]);
 }
 
 function getTaskFor(agent: Agent, landmarkKey: LandmarkKey) {
-  const role = `${agent.name} ${agent.role}`.toLowerCase();
-
-  if (landmarkKey === "desk" && role.includes("strategy")) return "Mapping market position...";
-  if (landmarkKey === "desk" && role.includes("marketing")) return "Drafting campaign hooks...";
-  if (landmarkKey === "desk" && role.includes("sales")) return "Tuning lead scripts...";
-  if (landmarkKey === "server" && role.includes("finance")) return "Checking margin signal...";
-  if (landmarkKey === "server" && role.includes("ops")) return "Scanning workflow health...";
-
-  return pick(THOUGHTS[landmarkKey]);
+  return pick(THOUGHTS[landmarkKey] || THOUGHTS.core);
 }
 
 function getConversationLines(agentA: Agent, agentB: Agent) {
@@ -346,7 +418,7 @@ export default function OfficeSimulator({
       onAddLog("Conversation closed because an agent received a new room command.", "warning");
     }
 
-    const targetState = customState || STATE_TO_LANDMARK[landmarkKey];
+    const targetState = customState || STATE_TO_LANDMARK[landmarkKey] || "idle";
     const targetTask = customThought || getTaskFor(agent, landmarkKey);
     const targetPosition = getAgentPosition(agentId, landmarkKey);
 
@@ -685,7 +757,7 @@ export default function OfficeSimulator({
               className="relative h-[560px] w-full overflow-hidden rounded-lg border border-cyan-500/10 bg-slate-950"
               style={{
                 backgroundImage:
-                  "linear-gradient(rgba(2, 6, 23, 0.06), rgba(2, 6, 23, 0.28)), url('/assets/bg/isometric_control_room.png')",
+                  "linear-gradient(rgba(2, 6, 23, 0.0), rgba(2, 6, 23, 0.1)), url('/assets/rooms/pixel_command_room_bg_bright_scifi.png')",
                 backgroundSize: "cover",
                 backgroundPosition: "center",
               }}
@@ -694,7 +766,7 @@ export default function OfficeSimulator({
 
               <svg className="absolute inset-0 h-full w-full opacity-35" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <path
-                  d="M 18 35 L 38 31 L 50 55 L 66 34 L 50 80 M 50 55 L 13 68 M 50 55 L 72 34"
+                  d="M 12 50 L 35 40 L 50 55 L 70 25 M 50 55 L 85 60 M 50 55 L 60 45 M 50 55 L 50 70 M 50 55 L 20 30"
                   stroke={roomAccent}
                   strokeWidth="0.35"
                   strokeDasharray="1.6 1.6"
@@ -765,19 +837,13 @@ export default function OfficeSimulator({
                       </span>
                     )}
 
-                    <span
-                      className="rpg-agent-platform"
-                      style={{ "--agent-color": roleVisual.accent, "--agent-soft": roleVisual.soft } as CSSProperties}
-                    />
-
-                    <span
-                      className={`rpg-agent-sprite rpg-state-${state}`}
-                      style={
-                        {
-                          backgroundPosition: roleVisual.spritePosition,
-                          "--agent-color": roleVisual.accent,
-                        } as CSSProperties
-                      }
+                    <img
+                      src={agent.avatar}
+                      alt={agent.name}
+                      className={`rpg-agent-sprite-img rpg-state-${state}`}
+                      style={{
+                        "--agent-color": roleVisual.accent,
+                      } as CSSProperties}
                     />
 
                     <span
@@ -796,46 +862,49 @@ export default function OfficeSimulator({
                   </button>
                 );
               })}
+            </div>
+          </div>
 
-              <div className="absolute bottom-4 left-4 z-50 w-40 rounded border border-cyan-500/20 bg-slate-950/90 p-2 shadow-2xl">
-                <div className="mb-2 flex items-center justify-between border-b border-cyan-500/10 pb-1">
-                  <span className="font-outfit text-[8px] font-black uppercase tracking-widest text-cyan-400">
-                    Floor Map
-                  </span>
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                </div>
-                <div className="relative h-24 overflow-hidden rounded border border-slate-800 bg-slate-900/70">
-                  <div className="absolute inset-0 bg-[linear-gradient(rgba(0,240,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.03)_1px,transparent_1px)] bg-[size:10px_10px]" />
-                  {agents.map((agent) => {
-                    const roleVisual = ROLE_VISUALS[agent.id] || ROLE_VISUALS[1];
-                    return (
-                      <span
-                        key={agent.id}
-                        className="absolute rounded-full transition-all duration-1000"
-                        style={{
-                          left: `${agent.position.x}%`,
-                          top: `${agent.position.y}%`,
-                          width: agent.id === selectedAgentId ? 9 : 6,
-                          height: agent.id === selectedAgentId ? 9 : 6,
-                          background: roleVisual.accent,
-                          boxShadow: `0 0 10px ${roleVisual.accent}`,
-                          transform: "translate(-50%, -50%)",
-                        }}
-                      />
-                    );
-                  })}
-                </div>
+          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="relative overflow-hidden rounded border border-slate-700/50 bg-slate-900/80 p-3 shadow-inner">
+              <div className="mb-2 flex items-center justify-between border-b border-cyan-500/10 pb-1">
+                <h3 className="font-outfit text-[10px] font-black tracking-widest text-cyan-400">
+                  FLOOR MAP
+                </h3>
+                <div className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
               </div>
+              <div
+                className="relative h-24 w-full overflow-hidden rounded border border-slate-800 bg-slate-900/70"
+              >
+                <div className="absolute inset-0 bg-[linear-gradient(rgba(0,240,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(0,240,255,0.03)_1px,transparent_1px)] bg-[size:10px_10px]" />
+                {agents.map((agent) => {
+                  const roleVisual = ROLE_VISUALS[agent.id] || ROLE_VISUALS[1];
+                  return (
+                    <span
+                      key={agent.id}
+                      className="absolute rounded-full transition-all duration-1000"
+                      style={{
+                        left: `${agent.position.x}%`,
+                        top: `${agent.position.y}%`,
+                        width: agent.id === selectedAgentId ? 9 : 6,
+                        height: agent.id === selectedAgentId ? 9 : 6,
+                        background: roleVisual.accent,
+                        boxShadow: `0 0 10px ${roleVisual.accent}`,
+                        transform: "translate(-50%, -50%)",
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
 
-              <div className="absolute bottom-4 right-4 z-50 hidden max-w-[260px] rounded border border-slate-700/80 bg-slate-950/90 p-3 shadow-2xl sm:block">
-                <span className="block font-outfit text-[8px] font-black uppercase tracking-widest text-slate-500">
-                  Live Office Loop
-                </span>
-                <p className="mt-1 font-outfit text-[11px] font-semibold leading-relaxed text-slate-300">
-                  Agents walk to work pods, coffee, the AI core, server wall, sync table, and rest pods based on role,
-                  energy, and focus.
-                </p>
-              </div>
+            <div className="relative overflow-hidden rounded border border-slate-700/50 bg-slate-900/80 p-3 shadow-inner">
+              <h3 className="mb-2 border-b border-cyan-500/10 pb-1 font-outfit text-[10px] font-black tracking-widest text-cyan-400">
+                LIVE OFFICE LOOP
+              </h3>
+              <p className="font-outfit text-xs leading-relaxed text-slate-400">
+                Agents walk to their specific desks, the AI core, sync lounge, and rest pods based on role, energy, and focus.
+              </p>
             </div>
           </div>
         </div>
