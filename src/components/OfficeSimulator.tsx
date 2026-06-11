@@ -16,6 +16,7 @@ import {
   User,
   Users,
 } from "lucide-react";
+import CommandAssistant, { HelpButton } from "./CommandAssistant";
 
 interface OfficeSimulatorProps {
   roomName: string;
@@ -369,6 +370,7 @@ export default function OfficeSimulator({
   const [selectedAgentId, setSelectedAgentId] = useState<number | null>(() => initialAgents[0]?.id || null);
   const [dialogue, setDialogue] = useState<DialogueState | null>(null);
   const [currentTime, setCurrentTime] = useState("");
+  const [showGuide, setShowGuide] = useState(false);
   const dialogueRef = useRef<DialogueState | null>(null);
   const arrivalTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -543,7 +545,21 @@ export default function OfficeSimulator({
       return;
     }
 
-    moveAgentTo(selectedAgentId, command);
+    const roleStr = `${agent.name} ${agent.role}`.toLowerCase();
+    let specificDesk: LandmarkKey = "desk_strategy";
+    if (roleStr.includes("marketing")) specificDesk = "desk_marketing";
+    if (roleStr.includes("sales")) specificDesk = "desk_sales";
+    if (roleStr.includes("finance")) specificDesk = "desk_finance";
+    if (roleStr.includes("ops")) specificDesk = "desk_ops";
+
+    const mapping: Record<string, LandmarkKey> = {
+      desk: specificDesk,
+      coffee: "coffee",
+      server: "core",
+      meeting: "meeting",
+    };
+
+    moveAgentTo(selectedAgentId, mapping[command] || "desk_strategy");
   };
 
   const handleLandmarkClick = (key: LandmarkKey) => {
@@ -677,7 +693,7 @@ export default function OfficeSimulator({
 
           if (canRoam && Math.random() < 0.32) {
             const landmarkKey = getRoleDestination(agent);
-            lifeState = STATE_TO_LANDMARK[landmarkKey];
+            lifeState = STATE_TO_LANDMARK[landmarkKey] || "idle";
             targetLocation = landmarkKey;
             position = getAgentPosition(agent.id, landmarkKey);
             currentTask = getTaskFor(agent, landmarkKey);
@@ -704,9 +720,7 @@ export default function OfficeSimulator({
   }, [onAddLog, selectedAgentId]);
 
   const selectedAgent = agents.find((agent) => agent.id === selectedAgentId);
-  const activeCount = agents.filter((agent) =>
-    ["working", "analyzing", "meeting", "chatting"].includes(agent.lifeState || "")
-  ).length;
+  const activeCount = agents.filter((a) => ["working", "analyzing", "meeting", "chatting"].includes(a.lifeState || "")).length;
   const roomEnergy =
     agents.length > 0
       ? Math.round(agents.reduce((sum, agent) => sum + (agent.energy || 0), 0) / agents.length)
@@ -714,7 +728,8 @@ export default function OfficeSimulator({
   const roomMood = Math.round((activeCount / Math.max(agents.length, 1)) * 40 + roomEnergy * 0.6);
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className="space-y-6">
       <div
         className="flex flex-wrap items-center justify-between gap-4 rounded-lg border p-3 backdrop-blur-md"
         style={{ borderColor: `${roomAccent}33`, background: `linear-gradient(135deg, ${roomGlow}, rgba(15, 23, 42, 0.24))` }}
@@ -1041,5 +1056,8 @@ export default function OfficeSimulator({
         </div>
       </div>
     </div>
+    <HelpButton onClick={() => setShowGuide(true)} />
+    {showGuide && <CommandAssistant onClose={() => setShowGuide(false)} />}
+    </>
   );
 }
